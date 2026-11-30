@@ -98,6 +98,12 @@ export interface UsageBucket {
   rules?: RuleUsage[];
 }
 
+/** サイトで見ていたページ（題名ごとの秒数） */
+export interface PageUsage {
+  title: string;
+  seconds: number;
+}
+
 export interface UsageHistory {
   hourly: boolean;
   buckets: UsageBucket[];

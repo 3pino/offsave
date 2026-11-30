@@ -95,6 +95,23 @@ pub struct RuleStatus {
     pub used_seconds: u32,
 }
 
+/// ブラウザで 1 つのページ（題名）を見ていた区間。`key` はサイト（`domain:example.com`）。
+/// 記録するのはページの題名だけ。URL のパス・クエリ・フラグメントは、記録も送信もしない。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageSegment {
+    pub key: String,
+    pub title: String,
+    pub start: Ms,
+    pub end: Ms,
+}
+
+/// サイトの利用の内訳: ページの題名ごとの秒数（同じ題名の重なりは 1 回だけ数える）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageUsage {
+    pub title: String,
+    pub seconds: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UsageItem {
     pub key: String,
@@ -231,6 +248,8 @@ pub enum DeviceMsg {
         #[serde(default)]
         labels: Vec<KeyLabel>,
     },
+    /// ブラウザで見ていたページ（サイトごとの、ページの題名と見ていた区間）。友達の画面の「見たページ」に出す。
+    Pages { pages: Vec<PageSegment> },
     /// アプリのアイコン（友達の画面で、アプリ名の横に出す）。新しいアプリを使ったときだけ送る。
     Icons { icons: Vec<KeyIcon> },
     /// 本人の一時解除。`reason` が友達への通知の本文になる。

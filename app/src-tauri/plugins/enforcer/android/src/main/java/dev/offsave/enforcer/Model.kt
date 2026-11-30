@@ -7,6 +7,9 @@ import org.json.JSONObject
 
 data class Segment(val key: String, val start: Long, val end: Long)
 
+/** ブラウザで 1 つのページ（題名）を見ていた区間。`key` はサイト（`domain:example.com`）。URL のパス・クエリは持たない。 */
+data class PageSegment(val key: String, val title: String, val start: Long, val end: Long)
+
 data class Target(val label: String, val keys: List<String>)
 
 const val ALL_DAYS = 0x7f
@@ -72,6 +75,11 @@ object Wire {
 
   fun segmentJson(s: Segment): JSONObject =
     JSONObject().put("key", s.key).put("start", s.start).put("end", s.end)
+
+  fun page(o: JSONObject) = PageSegment(o.getString("key"), o.getString("title"), o.getLong("start"), o.getLong("end"))
+
+  fun pageJson(p: PageSegment): JSONObject =
+    JSONObject().put("key", p.key).put("title", p.title).put("start", p.start).put("end", p.end)
 
   fun clock(o: JSONObject) = Clock(o.getInt("utc_offset_min"), o.getInt("day_boundary_min"))
 

@@ -29,6 +29,8 @@ pub const TOKEN_HEADER: &str = "x-device-token";
 /// これだけ何も届かなければ、接続を閉じる（ハートビートは 60 秒ごと）。
 const IDLE: Duration = Duration::from_secs(200);
 const MAX_SEGMENTS: usize = 1000;
+/// ページの題名の最大の文字数（超えたものは、デバイスが切り詰めて送る）
+const MAX_PAGE_TITLE: usize = 200;
 const MAX_ICONS_PER_MSG: usize = 50;
 /// アプリのアイコン 1 つの上限（PNG で 16KB。表示は 24px 程度なので十分）
 const MAX_ICON_BYTES: usize = 16 * 1024;
@@ -207,6 +209,28 @@ async fn handle(
             if !labels.is_empty() {
                 usage::upsert_labels(&state.pool, &user.id, &labels).await?;
             }
+            Ok(vec![])
+        }
+        DeviceMsg::Pages { pages } => {
+            if pages.len() > MAX_SEGMENTS {
+                return Err(AppError::bad_request("ページが多すぎます"));
+            }
+            let valid: Vec<_> = pages
+                .into_iter()
+                .filter_map(|mut p| {
+                    p.title = p.title.split_whitespace().collect::<Vec<_>>().join(" ");
+                    let ok = p.key.starts_with("domain:")
+                        && valid_key(&p.key)
+                        && !p.title.is_empty()
+                        && p.title.chars().count() <= MAX_PAGE_TITLE
+                        && p.start < p.end
+                        && p.end - p.start <= 86_400_000
+                        && p.end <= now + 5 * 60_000
+                        && p.start >= now - 48 * 3_600_000;
+                    ok.then_some(p)
+                })
+                .collect();
+            usage::insert_pages(&state.pool, device_id, &user.id, &valid).await?;
             Ok(vec![])
         }
         DeviceMsg::Icons { icons } => {

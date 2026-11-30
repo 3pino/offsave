@@ -17,6 +17,15 @@ class MemoryStore : StateStore {
   }
 }
 
+/** ページの題名の最大の文字数（サーバーも 200 文字までを受ける） */
+private const val MAX_TITLE = 200
+
+/** これより短く見ていたページは記録しない（読み込み中の古い題名など） */
+private const val MIN_PAGE_MS = 3_000L
+
+/** 送れていないページの保持数（オフラインが続いても無限に増やさない） */
+private const val MAX_PENDING_PAGES = 2_000
+
 data class PendingUnlock(val reason: String, val startedAt: Long, val until: Long)
 
 /**
@@ -41,7 +50,13 @@ class Tracker(private val store: StateStore) {
 
   /** ブラウザで見ているサイト（`domain:example.com`）。アプリの区間と並行して記録する。 */
   private var openDomain: Open? = null
+  /** サイトの中で見ているページ（題名）。サイトの区間の中に入る。 */
+  private class OpenPage(val key: String, val title: String, val start: Long)
+
+  private var openPage: OpenPage? = null
+  private val pendingPages = ArrayList<PageSegment>()
   private var inflightSegments = 0
+  private var inflightPages = 0
   private var inflightUnlocks = 0
   var lastEventId: String? = null
     private set
@@ -71,6 +86,7 @@ class Tracker(private val store: StateStore) {
       with(Wire) {
         o.optJSONArray("segments")?.map(::segment)?.let { segments.addAll(it) }
         o.optJSONArray("pending")?.map(::segment)?.let { pending.addAll(it) }
+        o.optJSONArray("pending_pages")?.map(::page)?.let { pendingPages.addAll(it) }
         o.optJSONArray("pending_unlocks")?.map {
           PendingUnlock(it.getString("reason"), it.getLong("started_at"), it.getLong("until"))
         }?.let { pendingUnlocks.addAll(it) }
@@ -89,6 +105,7 @@ class Tracker(private val store: StateStore) {
     policyJson?.let { o.put("policy", it) }
     o.put("segments", JSONArray(segments.map(Wire::segmentJson)))
     o.put("pending", JSONArray(pending.map(Wire::segmentJson)))
+    o.put("pending_pages", JSONArray(pendingPages.map(Wire::pageJson)))
     o.put("graces", JSONObject(graces as Map<*, *>))
     o.put("local_unlock_max", localUnlockMax)
     o.put(
@@ -134,14 +151,40 @@ class Tracker(private val store: StateStore) {
     open = key?.let { Open(it, now) }
   }
 
-  /** ブラウザで見ているサイトが変わった（ホスト名だけ。パスやクエリは渡さない）。サイトを見ていないときは null。 */
+  /**
+   * ブラウザで見ているサイトが変わった（ホスト名だけ。パスやクエリは渡さない）。サイトを見ていないときは null。
+   * `title` は、見ているページの題名（わかれば）。変わったら、ページの区間を区切る。
+   */
   @Synchronized
-  fun onDomain(host: String?, now: Long) {
+  fun onDomain(host: String?, now: Long, title: String? = null) {
     val key = host?.let { "domain:$it" }
-    if (openDomain?.key == key) return
-    closeDomain(now)
-    // アプリが前面に無いときは記録しない
-    openDomain = if (open != null) key?.let { Open(it, now) } else null
+    if (openDomain?.key != key) {
+      closeDomain(now)
+      // アプリが前面に無いときは記録しない
+      openDomain = if (open != null) key?.let { Open(it, now) } else null
+    }
+    val d = openDomain
+    val t = cleanTitle(title)
+    if (d == null || t == null) {
+      closePage(now)
+      return
+    }
+    if (openPage?.key == d.key && openPage?.title == t) return
+    closePage(now)
+    openPage = OpenPage(d.key, t, now)
+  }
+
+  private fun cleanTitle(title: String?): String? =
+    title?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }?.joinToString(" ")?.take(MAX_TITLE)?.takeIf { it.isNotEmpty() }
+
+  private fun closePage(now: Long) {
+    val p = openPage ?: return
+    openPage = null
+    // 読み込み中の古い題名など、ごく短いものは捨てる
+    if (now - p.start < MIN_PAGE_MS) return
+    pendingPages.add(PageSegment(p.key, p.title, p.start, now))
+    // 送れないまま溜まったときは、古いものから捨てる
+    while (pendingPages.size > MAX_PENDING_PAGES) pendingPages.removeAt(0)
   }
 
   private fun closeOpen(now: Long) {
@@ -150,6 +193,7 @@ class Tracker(private val store: StateStore) {
   }
 
   private fun closeDomain(now: Long) {
+    closePage(now)
     val o = openDomain ?: return
     if (now > o.start) addSegment(Segment(o.key, o.start, now))
     openDomain = null
@@ -175,6 +219,12 @@ class Tracker(private val store: StateStore) {
         openDomain = Open(o.key, now)
       }
     }
+    openPage?.let { p ->
+      if (now - p.start >= MIN_PAGE_MS) {
+        closePage(now)
+        openPage = OpenPage(p.key, p.title, now)
+      }
+    }
   }
 
   // ---- アップロード ----
@@ -184,6 +234,13 @@ class Tracker(private val store: StateStore) {
   fun beginUploadSegments(): List<Segment> {
     inflightSegments = pending.size
     return pending.toList()
+  }
+
+  /** 送るページ（題名ごとの区間）。送ったら、返事が来るまで消さない。 */
+  @Synchronized
+  fun beginUploadPages(): List<PageSegment> {
+    inflightPages = pendingPages.size
+    return pendingPages.toList()
   }
 
   @Synchronized
@@ -196,8 +253,10 @@ class Tracker(private val store: StateStore) {
   @Synchronized
   fun ackUpload() {
     repeat(minOf(inflightSegments, pending.size)) { pending.removeAt(0) }
+    repeat(minOf(inflightPages, pendingPages.size)) { pendingPages.removeAt(0) }
     repeat(minOf(inflightUnlocks, pendingUnlocks.size)) { pendingUnlocks.removeAt(0) }
     inflightSegments = 0
+    inflightPages = 0
     inflightUnlocks = 0
   }
 
@@ -205,6 +264,7 @@ class Tracker(private val store: StateStore) {
   @Synchronized
   fun onDisconnected() {
     inflightSegments = 0
+    inflightPages = 0
     inflightUnlocks = 0
   }
 

@@ -163,9 +163,9 @@ class Agent private constructor(context: Context) {
     }, 300L)
   }
 
-  /** ブラウザで見ているサイトが変わった（ホスト名だけ）。 */
-  fun onDomain(host: String?) {
-    tracker.onDomain(host, now())
+  /** ブラウザで見ているサイト（ホスト名だけ）と、見ているページの題名。 */
+  fun onDomain(host: String?, title: String? = null) {
+    tracker.onDomain(host, now(), title)
     reevaluate()
   }
 

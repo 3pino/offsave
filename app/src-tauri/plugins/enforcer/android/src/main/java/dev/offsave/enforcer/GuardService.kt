@@ -43,7 +43,26 @@ class GuardService : AccessibilityService() {
     // 全画面動画などでバーが無い間は、直前のサイトを続ける
     val node = findUrlBar(root, pkg) ?: return
     if (node.isFocused) return // 入力中の文字は読まない
-    Agent.get(this).onDomain(Browsers.hostOfBar(node.text?.toString(), node.contentDescription?.toString()))
+    Agent.get(this).onDomain(Browsers.hostOfBar(node.text?.toString(), node.contentDescription?.toString()), findPageTitle(root))
+  }
+
+  /**
+   * 見ているページの題名。ブラウザのページ本体（`android.webkit.WebView`）のノードの文字が、題名になっている。
+   * ツールバーなどの外側だけを、数を限ってたどる（ページの中身には入らない）。見つからなければ null。
+   */
+  private fun findPageTitle(root: AccessibilityNodeInfo): String? {
+    var budget = PAGE_SEARCH_NODES
+    fun walk(n: AccessibilityNodeInfo): String? {
+      if (budget-- <= 0) return null
+      if (n.className?.toString() == WEB_VIEW) return n.text?.toString()
+      for (i in 0 until n.childCount) {
+        val child = n.getChild(i) ?: continue
+        walk(child)?.let { return it }
+        if (budget <= 0) return null
+      }
+      return null
+    }
+    return walk(root)
   }
 
   /** URL バーのノード。View の ID で探し、無ければ Compose のツールバーの中をたどる。 */
@@ -119,6 +138,9 @@ class GuardService : AccessibilityService() {
     private const val BROWSER_POLL_MS = 2_000L
     /** Compose のツールバーの中で、ノードをたどる数の上限（実際は 30 程度） */
     private const val COMPOSE_SEARCH_NODES = 200
+    /** ページ本体のノードを探すときに、たどるノード数の上限 */
+    private const val PAGE_SEARCH_NODES = 300
+    private const val WEB_VIEW = "android.webkit.WebView"
 
     private val SETTINGS_PACKAGES = setOf(
       "com.android.settings",

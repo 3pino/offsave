@@ -183,6 +183,10 @@ class Link(private val agent: Agent) {
       }
       if (icons.isNotEmpty()) ws.send(JSONObject().put("type", "icons").put("icons", JSONArray(icons)).toString())
     }
+    val pages = tracker.beginUploadPages()
+    if (pages.isNotEmpty()) {
+      ws.send(JSONObject().put("type", "pages").put("pages", JSONArray(pages.map(Wire::pageJson))).toString())
+    }
     for (r in pendingReports.toList()) ws.send(r.toString())
     pendingReports.clear()
 

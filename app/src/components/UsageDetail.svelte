@@ -17,6 +17,7 @@
   import KeyIcon from './KeyIcon.svelte';
   import Page from './Page.svelte';
   import RuleEditor from './RuleEditor.svelte';
+  import UsagePages from './UsagePages.svelte';
   import UsageStats from './UsageStats.svelte';
 
   // 利用の詳細: アプリ・サイト 1 つ、またはルール 1 つ（カテゴリ全体）の、今日の利用と棒グラフ。
@@ -142,6 +143,8 @@
               <p class="empty">使っていません。</p>
             {/each}
           </section>
+        {:else if key && isSite(key)}
+          <UsagePages {userId} siteKey={key} date={sel.date} hour={sel.hour} />
         {/if}
       {/snippet}
     </UsageStats>

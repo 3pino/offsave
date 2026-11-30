@@ -1,5 +1,8 @@
+use std::collections::BTreeMap;
+
 use offsave_core::Ms;
-use offsave_core::intervals::Segment;
+use offsave_core::intervals::{Segment, union_len};
+use offsave_core::protocol::{PageSegment, PageUsage};
 use sqlx::SqlitePool;
 
 pub async fn insert_segments(
@@ -24,6 +27,64 @@ pub async fn insert_segments(
         .await?;
     }
     tx.commit().await
+}
+
+pub async fn insert_pages(
+    pool: &SqlitePool,
+    device_id: &str,
+    user_id: &str,
+    pages: &[PageSegment],
+) -> Result<(), sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    for p in pages {
+        // 同じ開始の区間が再送されたら、終わりを延ばす
+        sqlx::query(
+            "INSERT INTO page_segments (device_id, user_id, key, title, start, \"end\") VALUES (?, ?, ?, ?, ?, ?)
+             ON CONFLICT(device_id, key, start) DO UPDATE SET \"end\" = MAX(\"end\", excluded.\"end\"), title = excluded.title",
+        )
+        .bind(device_id)
+        .bind(user_id)
+        .bind(&p.key)
+        .bind(&p.title)
+        .bind(p.start)
+        .bind(p.end)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await
+}
+
+/// `[lo, hi)` に重なる、このサイトのページ。題名ごとの秒数（同じ題名の重なりは 1 回だけ）。長い順。
+pub async fn page_usage(
+    pool: &SqlitePool,
+    user_id: &str,
+    key: &str,
+    lo: Ms,
+    hi: Ms,
+) -> Result<Vec<PageUsage>, sqlx::Error> {
+    let rows: Vec<(String, i64, i64)> = sqlx::query_as(
+        "SELECT title, start, \"end\" FROM page_segments
+         WHERE user_id = ? AND key = ? AND \"end\" > ? AND start < ?",
+    )
+    .bind(user_id)
+    .bind(key)
+    .bind(lo)
+    .bind(hi)
+    .fetch_all(pool)
+    .await?;
+    let mut by_title: BTreeMap<String, Vec<(Ms, Ms)>> = BTreeMap::new();
+    for (title, start, end) in rows {
+        by_title.entry(title).or_default().push((start, end));
+    }
+    let mut pages: Vec<PageUsage> = by_title
+        .into_iter()
+        .filter_map(|(title, ranges)| {
+            let seconds = (union_len(ranges, lo, hi) / 1000) as u32;
+            (seconds > 0).then_some(PageUsage { title, seconds })
+        })
+        .collect();
+    pages.sort_by(|a, b| b.seconds.cmp(&a.seconds).then_with(|| a.title.cmp(&b.title)));
+    Ok(pages)
 }
 
 pub async fn upsert_labels(

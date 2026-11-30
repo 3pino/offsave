@@ -942,6 +942,59 @@ async fn rule_usage_in_the_history_counts_overlapping_time_once() {
 }
 
 #[tokio::test]
+async fn pages_are_listed_by_title_for_friends_only() {
+    use offsave_core::protocol::{PageSegment, PageUsage};
+    let s = DevServer::start().await;
+    let (alice, bob) = (Client::new(&s, "alice@t"), Client::new(&s, "bob@t"));
+    let stranger = Client::new(&s, "mallory@t");
+    let (a_id, _) = make_friends(&alice, &bob).await;
+    let mut phone = alice.device("phone").await;
+    phone.heartbeat(protected()).await;
+    let today = offsave_core::time::logical_day(now_ms(), &offsave_core::time::Clock::default());
+    let start = today.start - 86_400_000 + 3_600_000; // 昨日の 1 時間目
+    let page = |key: &str, title: &str, start: i64, len: i64| PageSegment {
+        key: key.into(),
+        title: title.into(),
+        start,
+        end: start + len,
+    };
+    phone
+        .send(&DeviceMsg::Pages {
+            pages: vec![
+                page("domain:youtube.com", "猫の動画 - YouTube", start, 600_000),
+                // 同じ題名の重なりは 1 回だけ数える
+                page("domain:youtube.com", "猫の動画 - YouTube", start + 300_000, 600_000),
+                page("domain:youtube.com", "犬の動画 - YouTube", start + 900_000, 120_000),
+                page("domain:example.com", "別のサイト", start, 60_000),
+                // 不正なもの（題名が空・サイトでない・未来）は捨てられる
+                page("domain:youtube.com", "  ", start, 60_000),
+                page("android:com.example", "x", start, 60_000),
+                page("domain:youtube.com", "未来", now_ms() + 3_600_000, 60_000),
+            ],
+        })
+        .await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+
+    let from = offsave_core::time::format_date(offsave_core::time::parse_date(&today.date).unwrap() - 1);
+    let path = format!("/users/{a_id}/pages?key=domain:youtube.com&date={from}");
+    let (code, v) = bob.get(&path).await;
+    assert_eq!(code, 200, "{v}");
+    let pages: Vec<PageUsage> = serde_json::from_value(v).unwrap();
+    assert_eq!(
+        pages.iter().map(|p| (p.title.as_str(), p.seconds)).collect::<Vec<_>>(),
+        vec![("猫の動画 - YouTube", 900), ("犬の動画 - YouTube", 120)]
+    );
+    // 1 時間に絞る（昨日の 1 時間目 = hour=1）。絞り込みの外は出ない
+    let (_, v) = bob.get(&format!("{path}&hour=1")).await;
+    assert_eq!(serde_json::from_value::<Vec<PageUsage>>(v).unwrap().len(), 2);
+    let (_, v) = bob.get(&format!("{path}&hour=5")).await;
+    assert!(v.as_array().unwrap().is_empty());
+    // 友達でない人は見られない。サイト以外の識別子も弾く
+    assert_eq!(stranger.get(&path).await.0, 403);
+    assert_eq!(alice.get(&format!("/users/{a_id}/pages?key=android:x&date={from}")).await.0, 400);
+}
+
+#[tokio::test]
 async fn hidden_list_is_one_for_everyone_and_adds_are_a_union() {
     let s = DevServer::start().await;
     let (alice, bob) = (Client::new(&s, "alice@t"), Client::new(&s, "bob@t"));

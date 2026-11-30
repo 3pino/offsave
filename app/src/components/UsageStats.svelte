@@ -9,6 +9,10 @@
     rules: Record<string, number>;
     /** 一覧の見出し（「今日の利用（2026-11-28）」など） */
     title: string;
+    /** 選んでいる論理日の日付 */
+    date: string;
+    /** 1 時間ごとの棒を選んでいるとき、論理日の始まりから数えた時間帯（0〜23）。選んでいないときは null */
+    hour: number | null;
   }
 </script>
 
@@ -140,14 +144,14 @@
   const selected = $derived.by(() => {
     if (hourBucket) {
       const name = `${dateText(hourBucket.date)} ${hourOf(hourBucket.start)}時台`;
-      return { items: hourBucket.items, rules: dayRules(hourBucket), name, title: `${name}の利用` };
+      return { items: hourBucket.items, rules: dayRules(hourBucket), name, title: `${name}の利用`, date: hourBucket.date, hour: pickedHour };
     }
     // 履歴がまだ来ていない今日は、状態の値で出す
     const b: Bucketish = dayBucket ?? { date, items: [] };
     const [items, rules] = [dayItems(b), dayRules(b)];
-    if (date === today) return { items, rules, name: '今日（いまの時点まで）', title: `今日の利用（${today}）` };
+    if (date === today) return { items, rules, name: '今日（いまの時点まで）', title: `今日の利用（${today}）`, date, hour: null };
     const name = dayBucket ? dayText(dayBucket.date, dayBucket.weekday) : dateText(date);
-    return { items, rules, name, title: `${name}の利用` };
+    return { items, rules, name, title: `${name}の利用`, date, hour: null };
   });
   const selectedSeconds = $derived(valueOf(selected.items, selected.rules));
 
@@ -214,7 +218,7 @@
     <UsageChart bars={hourBars} selected={pickedHour} max={3600} onselect={(i) => (pickedHour = pickedHour === i ? null : i)} />
   {/if}
 
-  {@render children?.({ items: selected.items, rules: selected.rules, title: selected.title })}
+  {@render children?.({ items: selected.items, rules: selected.rules, title: selected.title, date: selected.date, hour: selected.hour })}
 </section>
 
 <style>

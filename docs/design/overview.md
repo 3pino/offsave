@@ -90,9 +90,10 @@ Tailscale(ノード共有)の上でだけ動き、[disnans](https://github.com/3
 
 - **決定**: DNS 方式は使わない(ノード共有ではサーバー側から DNS を配れない。Android の VPN は Tailscale が使っている)。
 - **決定**: URL は、読んだ時点でホスト名だけにする。パス・クエリ・フラグメントは、保存も送信もしない(トークンが載りうるため)。
+- **決定(v0.3.9)**: その上で、「見たページ」として、ページの題名(タイトル)を記録する。見た動画や記事まで分かるようにするため。題名は URL より読みやすく、パスやクエリを持たずに済む。友達に見える(本人も見られる)。設定でのオン・オフはこしらえない。検索語などが題名に載ることがあるので、相互監視で全員が合意している前提。サーバーは `page_segments` に持ち、`GET /users/{id}/pages?key=&date=&hour=` で題名ごとの秒数(同じ題名の重なりは 1 回)を返す。
 - Windows / Linux: ブラウザ拡張で URL を取り、ブロックする(**未実装**)。
   - 拡張はローカルのエージェントと Native Messaging で通信する(サーバーへは直接送らない)。
-- Android(**実装済み**): ブラウザが前面にある間だけ、2 秒おきに Accessibility で URL バーを読み、ホスト名を `domain:<host>` の利用区間として、アプリの区間と並行して記録する。入力中の URL バーは読まない。全画面動画などでバーが見えない間は、直前のサイトを続ける。
+- Android(**実装済み**): ブラウザが前面にある間だけ、2 秒おきに Accessibility で URL バーを読み、ホスト名を `domain:<host>` の利用区間として、アプリの区間と並行して記録する。入力中の URL バーは読まない。全画面動画などでバーが見えない間は、直前のサイトを続ける。ページの題名は、ページ本体(`android.webkit.WebView`)のノードの文字から読む(Chrome・Firefox で確認)。題名が変わったら区間を区切り、3 秒未満のもの(読み込み中の古い題名)は捨てる。サイトの詳細画面に「見たページ」を出す。
   - 対応ブラウザ: Chrome と Firefox 161（どちらもエミュレーターで確認済み）、Chrome Beta/Dev/Canary・Brave・Edge・Vivaldi・Samsung Internet・Firefox の派生（Beta・Nightly・Fennec F-Droid・Iceraven・Mull。同じ系統の ID で書いたが、実機での確認が要る）。
   - Firefox の新しいツールバー（Compose）は、URL を `text` でなく説明文（`" example.com. Search or enter address"`）で返し、ノードは view ID では見つからない。外側の View（`composable_toolbar`）を ID で見つけ、その中を数を限ってたどって、`ADDRESSBAR_URL_BOX` のノードの説明文の先頭から読む。古い View 版のツールバー（`mozac_browser_toolbar_url_view`）も読む。
 - **決定**: 対応ブラウザは許可リスト化する。リスト外のブラウザの起動は、友達に通知する(**実装済み**: 同じブラウザは 1 時間に 1 回。ブロックはしない)。

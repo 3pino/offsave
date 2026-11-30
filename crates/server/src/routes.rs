@@ -37,6 +37,7 @@ pub fn router() -> Router<SharedState> {
         .route("/devices/{id}", delete(remove_device))
         .route("/users/{id}/status", get(user_status))
         .route("/users/{id}/usage", get(user_usage))
+        .route("/users/{id}/pages", get(user_pages))
         .route("/users/{id}/rules", post(create_rule))
         .route("/users/{id}/overrides", post(create_override))
         .route("/users/{id}/pause-apps", put(set_pause_apps))
@@ -392,6 +393,47 @@ async fn user_usage(
     }
     let target = target_user(&state, &id).await?;
     Ok(Json(service::usage_history(&state, &target, from, q.days, q.hourly, now_ms()).await?))
+}
+
+#[derive(Deserialize)]
+struct PagesQuery {
+    /// サイト（`domain:example.com`）。
+    key: String,
+    /// 論理日の日付 `YYYY-MM-DD`。
+    date: String,
+    /// 指すと、その日の何時台（0〜23。論理日の始まりから数える）に絞る。
+    hour: Option<u32>,
+}
+
+/// サイトで見ていたページ（題名ごとの秒数）。本人と友達だけが見られる。
+async fn user_pages(
+    State(state): State<SharedState>,
+    CurrentUser(me): CurrentUser,
+    Path(id): Path<String>,
+    Query(q): Query<PagesQuery>,
+) -> AppResult<Json<Vec<offsave_core::protocol::PageUsage>>> {
+    if !can_view(&state, &me.id, &id).await? {
+        return Err(AppError::forbidden("友達だけが見られます"));
+    }
+    if !q.key.starts_with("domain:") || !valid_key(&q.key) {
+        return Err(AppError::bad_request("サイトの識別子を指定してください"));
+    }
+    let day = parse_date(&q.date).ok_or_else(|| AppError::bad_request("日付は YYYY-MM-DD で指定してください"))?;
+    if q.hour.is_some_and(|h| h > 23) {
+        return Err(AppError::bad_request("時間は 0〜23 で指定してください"));
+    }
+    let target = target_user(&state, &id).await?;
+    let d = offsave_core::time::logical_day_of(day, &clock_of(&target, now_ms()));
+    let (lo, hi) = match q.hour {
+        Some(h) => (
+            d.start + i64::from(h) * offsave_core::time::HOUR_MS,
+            d.start + i64::from(h + 1) * offsave_core::time::HOUR_MS,
+        ),
+        None => (d.start, d.end),
+    };
+    let mut pages = crate::store::usage::page_usage(&state.pool, &target.id, &q.key, lo, hi).await?;
+    pages.truncate(100);
+    Ok(Json(pages))
 }
 
 #[derive(Deserialize)]

@@ -139,6 +139,44 @@ class TrackerTest {
   }
 
   @Test
+  fun pagesAreRecordedByTitleWhileOnTheSite() {
+    val tr = Tracker(MemoryStore())
+    tr.onForeground("android:browser", t0)
+    tr.onDomain("youtube.com", t0, "猫の動画  - YouTube")
+    // 同じ題名のあいだは続く。1 つ目を今区切る
+    tr.onDomain("youtube.com", t0 + 20_000, "猫の動画 - YouTube")
+    assertTrue(tr.beginUploadPages().isEmpty())
+    // 題名が変わった（空白はそろえる）
+    tr.onDomain("youtube.com", t0 + 60_000, "犬の動画 - YouTube")
+    // 読み込み中の短いものは捨てる
+    tr.onDomain("youtube.com", t0 + 61_000, "読み込み中")
+    tr.onDomain("youtube.com", t0 + 90_000, "犬の動画 - YouTube")
+    // サイトを離れると、ページも閉じる
+    tr.onDomain(null, t0 + 100_000)
+    assertEquals(
+      listOf(
+        PageSegment("domain:youtube.com", "猫の動画 - YouTube", t0, t0 + 60_000),
+        PageSegment("domain:youtube.com", "犬の動画 - YouTube", t0 + 90_000, t0 + 100_000),
+      ),
+      tr.beginUploadPages().filter { it.title != "読み込み中" },
+    )
+    // 返事が来るまで消えない
+    assertEquals(3, tr.beginUploadPages().size)
+    tr.applyPolicy(policyJson())
+    assertTrue(tr.beginUploadPages().isEmpty())
+  }
+
+  @Test
+  fun noTitleMeansNoPageButTheSiteIsStillCounted() {
+    val tr = Tracker(MemoryStore())
+    tr.onForeground("android:browser", t0)
+    tr.onDomain("example.com", t0, null)
+    tr.onDomain(null, t0 + 30_000)
+    assertTrue(tr.beginUploadPages().isEmpty())
+    assertTrue(tr.beginUploadSegments().any { it.key == "domain:example.com" })
+  }
+
+  @Test
   fun leavingTheBrowserClosesTheSiteToo() {
     val tr = Tracker(MemoryStore())
     tr.applyPolicy(domainPolicy(seconds = 600))
