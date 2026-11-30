@@ -14,7 +14,6 @@
   import UsageDetail from './UsageDetail.svelte';
   import UsagePanel from './UsagePanel.svelte';
 
-  const saved = $derived(session.saved!);
   const api = $derived(session.api!);
 
   // 統計を見る人: 自分、または承認済みの友達（見出しの名前を押して切り替える）
@@ -32,7 +31,7 @@
       try {
         const s = await api.status(id);
         if (alive) {
-          hidden.sync(id, s.hidden);
+          hidden.sync(s.hidden);
           status = s;
         }
       } catch (e) {
@@ -48,8 +47,8 @@
   });
 
   onMount(() => {
-    // 以前はこのデバイスだけに持っていた非表示の一覧を、自分の一覧に和集合で引き取る
-    void hidden.migrateLegacy(api, saved.userId);
+    // 以前はこのデバイスだけに持っていた非表示の一覧を、サーバーの一覧に和集合で引き取る
+    void hidden.migrateLegacy(api);
   });
 
   const ns = $derived(protection.ns);

@@ -220,6 +220,6 @@ pub async fn user_status(state: &AppState, user: &UserRow, now: Ms) -> AppResult
         usage_today,
         labels: usage::labels_of_user(&state.pool, &user.id).await?,
         pause_apps: pause_apps::list(&state.pool, &user.id).await?,
-        hidden: hidden::list(&state.pool, &user.id).await?,
+        hidden: hidden::list(&state.pool).await?,
     })
 }

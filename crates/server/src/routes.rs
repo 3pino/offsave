@@ -40,7 +40,7 @@ pub fn router() -> Router<SharedState> {
         .route("/users/{id}/rules", post(create_rule))
         .route("/users/{id}/overrides", post(create_override))
         .route("/users/{id}/pause-apps", put(set_pause_apps))
-        .route("/users/{id}/hidden", post(change_hidden))
+        .route("/hidden", post(change_hidden))
         .route("/rules/{id}", put(update_rule).delete(delete_rule))
         .route("/overrides/{id}", delete(delete_override))
         .route("/events", get(list_events))
@@ -624,24 +624,21 @@ struct HiddenInput {
 }
 
 /// 「今日の利用」で初めは隠すもの。`add` は足し（すでにあるものはそのまま = 和集合）、`remove` は外す。
-/// 表示だけの設定（記録・制限には関係しない）で、隠したものは友達も「非表示アプリを表示」で見られる。
-/// 本人も友達も変えられる。友達には通知しない。
+/// 一覧は全員で 1 つ（誰が見ても同じ基準）。表示だけの設定（記録・制限には関係しない）で、隠したものは「非表示アプリを表示」で見られる。
+/// サーバーの利用者なら誰でも変えられる。友達には通知しない。
 async fn change_hidden(
     State(state): State<SharedState>,
     CurrentUser(me): CurrentUser,
-    Path(owner_id): Path<String>,
     Json(body): Json<HiddenInput>,
 ) -> AppResult<Json<Vec<String>>> {
-    require_access(&state, &me, &owner_id, false).await?;
-    let owner = target_user(&state, &owner_id).await?;
     if body.add.iter().chain(&body.remove).any(|k| !valid_key(k)) {
         return Err(AppError::bad_request("識別子が正しくありません"));
     }
-    hidden::change(&state.pool, &owner.id, &me.id, &body.add, &body.remove).await?;
-    let keys = hidden::list(&state.pool, &owner.id).await?;
+    hidden::change(&state.pool, &me.id, &body.add, &body.remove).await?;
+    let keys = hidden::list(&state.pool).await?;
     if keys.len() > MAX_HIDDEN {
         // 上限を超えた分は受け付けない（元に戻す）
-        hidden::change(&state.pool, &owner.id, &me.id, &[], &body.add).await?;
+        hidden::change(&state.pool, &me.id, &[], &body.add).await?;
         return Err(AppError::bad_request(format!("{MAX_HIDDEN} 件までです")));
     }
     Ok(Json(keys))

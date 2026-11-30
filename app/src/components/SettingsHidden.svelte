@@ -11,7 +11,7 @@
   import Page from './Page.svelte';
   import TargetPicker from './TargetPicker.svelte';
 
-  // 「今日の利用」で初めは隠すアプリ・サイト（表示だけの設定。記録や制限には関係しない。友達も同じ一覧を見る）
+  // 「今日の利用」で初めは隠すアプリ・サイト（表示だけの設定。記録や制限には関係しない。一覧は全員で同じ）
   let { onback }: { onback: () => void } = $props();
 
   const saved = $derived(session.saved!);
@@ -20,17 +20,17 @@
   let picking = $state(false);
   let status = $state.raw<UserStatus | null>(null);
 
-  // 一覧は、自分のものをサーバーから取って出す（友達も同じ一覧を見る）
+  // 一覧はサーバーから取って出す（全員で同じ一覧）
   onMount(() => {
     void api
       .status(saved.userId)
       .then((s) => {
-        hidden.sync(saved.userId, s.hidden);
+        hidden.sync(s.hidden);
         status = s;
       })
       .catch(() => {});
   });
-  const change = (add: string[], remove: string[]) => void hidden.change(api, saved.userId, add, remove);
+  const change = (add: string[], remove: string[]) => void hidden.change(api, add, remove);
 
   // 選べるもの: このデバイスのアプリ + 自分が使ったことのあるもの
   const candidates = $derived.by(() => {
