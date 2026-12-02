@@ -2,6 +2,7 @@
   import { duration } from '../lib/format';
   import { session } from '../lib/session.svelte';
   import type { PageUsage } from '../lib/types';
+  import { SHORT_SECONDS } from '../lib/usage';
 
   // サイトの詳細で、見ていたページ（ページの題名ごとの時間）。選んだ日・時間に絞る。
   // 記録するのは題名だけで、URL のパス・クエリは記録しない
@@ -10,6 +11,10 @@
   const api = $derived(session.api!);
 
   let pages = $state.raw<PageUsage[] | null>(null);
+  // 3 分以下のページは「続きを表示」に入れる（ホームの一覧と同じ）
+  let showAll = $state(false);
+  const rest = $derived((pages ?? []).filter((p) => p.seconds <= SHORT_SECONDS));
+  const shown = $derived(showAll ? (pages ?? []) : (pages ?? []).filter((p) => p.seconds > SHORT_SECONDS));
 
   // 選び直したら前の表示は捨てる。開いている間は 15 秒ごとに取り直す
   $effect(() => {
@@ -38,14 +43,19 @@
   {#if pages === null}
     <p class="empty">読み込み中…</p>
   {:else}
-    {#each pages as p (p.title)}
+    {#each shown as p (p.title)}
       <div class="row visited">
-        <span class="grow visited-title">{p.title}</span>
+        <span class="grow visited-title" title={p.title}>{p.title}</span>
         <span class="muted">{duration(p.seconds)}</span>
       </div>
     {:else}
-      <p class="empty">記録がありません。</p>
+      <p class="empty">{pages.length > 0 ? '3 分を超えて見たページはありません。' : '記録がありません。'}</p>
     {/each}
+    {#if rest.length > 0 || showAll}
+      <button type="button" class="link-button small" onclick={() => (showAll = !showAll)}>
+        {showAll ? '閉じる' : `続きを表示（${rest.length} 件）`}
+      </button>
+    {/if}
   {/if}
 </section>
 
@@ -58,9 +68,20 @@
   /* `.page`・`.page-title` は、画面の枠と見出しの全体のクラスと名前がぶつかるので使わない */
   .visited {
     min-height: 32px;
-    align-items: flex-start;
+    align-items: center;
   }
+  /* 1 行に収まらない題名は「…」で省く（全文は長押しの title で見られる） */
   .visited-title {
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .link-button {
+    align-self: flex-start;
+    border: none;
+    background: transparent;
+    color: var(--accent, inherit);
+    padding: var(--space-2) 0;
+    text-decoration: underline;
   }
 </style>
