@@ -17,8 +17,15 @@
   const shown = $derived(showAll ? (pages ?? []) : (pages ?? []).filter((p) => p.seconds > SHORT_SECONDS));
 
   // 選び直したら前の表示は捨てる。開いている間は 15 秒ごとに取り直す
+  // 詳細画面の状態は 3 秒ごとに更新され、そのたびに渡される値の元が変わる。値そのものが変わったときだけ取り直すように、
+  // $derived を挨む（こうしないと、一覧が「読み込み中」に戻って、スクロールが一番上に戻る）
+  const dateNow = $derived(date);
+  const hourNow = $derived(hour);
+  const userNow = $derived(userId);
+  const keyNow = $derived(siteKey);
+
   $effect(() => {
-    const [uid, key, d, h] = [userId, siteKey, date, hour];
+    const [uid, key, d, h] = [userNow, keyNow, dateNow, hourNow];
     pages = null;
     let alive = true;
     const load = async () => {
