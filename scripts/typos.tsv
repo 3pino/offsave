@@ -1,6 +1,5 @@
-# offsave 独自の語の一覧（共通の誤字は 3pino/works の scripts/typos.tsv）。タブ区切り: 種類<TAB>誤<TAB>正
+# offsave 独自の語の一覧（共通の語は 3pino/works の scripts/typos.tsv）。タブ区切り: 種類<TAB>誤<TAB>正
 #
 # typo: 誤字。このファイル以外の、すべてのファイル（git で管理しているもの）から探す。
 # word: 画面・通知の文言の決まり。コードのファイル（.svelte・.ts・.kt・.rs）の、コメント以外の行から探す（テストと gen/ は除く）。
-word	端末	デバイス
 word	保護	監視
