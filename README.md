@@ -38,7 +38,7 @@
 | デバイス | ファイル | 入れ方 |
 |---|---|---|
 | Android（arm64） | `offsave_*_android-arm64.apk` | ダウンロードした APK を開く。「この提供元のアプリを許可」の確認が出たら許可する |
-| Windows | `offsave_*_x64-setup.exe` | 実行してインストールする。「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」 |
+| Windows | `offsave_*_x64-setup.exe` | 実行してインストールする。「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」<!-- check-typos:ignore --> |
 | Linux（Ubuntu / Debian） | `offsave_*_amd64.deb` | `sudo apt install ./offsave_*_amd64.deb` |
 | Linux（その他） | `offsave_*_amd64.AppImage` | `chmod +x` で実行権限を付けて起動する |
 

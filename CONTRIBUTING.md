@@ -22,7 +22,7 @@ Android ── WebSocket（60 秒ごとのハートビート）──▶ サー�
 ## テスト
 
 ```sh
-npx --yes -p github:3pino/works#v0.9.0 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、offsave 独自の語は scripts/typos.tsv に足す）
+npx --yes -p github:3pino/works#v0.10.0 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、offsave 独自の語は scripts/typos.tsv に足す）
 cargo test --workspace && cargo clippy --workspace --all-targets   # 判定ロジック・サーバー
 cd app && npm install && npm run check && npm test                 # 画面の型検査・試験
 cd app/src-tauri/gen/android && ./gradlew :tauri-plugin-enforcer:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest
