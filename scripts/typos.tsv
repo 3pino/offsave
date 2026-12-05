@@ -1,11 +1,6 @@
-# check-typos（3pino/works）が見る語の一覧。タブ区切り: 種類<TAB>誤<TAB>正
+# offsave 独自の語の一覧（共通の誤字は 3pino/works の scripts/typos.tsv）。タブ区切り: 種類<TAB>誤<TAB>正
 #
 # typo: 誤字。このファイル以外の、すべてのファイル（git で管理しているもの）から探す。
 # word: 画面・通知の文言の決まり。コードのファイル（.svelte・.ts・.kt・.rs）の、コメント以外の行から探す（テストと gen/ は除く）。
-#
-# 誤字を見つけたら、ここに足す（同じ誤字を二度出さないため）。
-typo	猛予	猶予
-typo	戸るキー	戻るキー
-typo	頂んで	頼んで
 word	端末	デバイス
 word	保護	監視
