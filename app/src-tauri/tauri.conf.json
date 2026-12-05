@@ -41,6 +41,9 @@
     "createUpdaterArtifacts": true
   },
   "plugins": {
+    "apk-updater": {
+      "repo": "3pino/offsave"
+    },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEyQTY4NDc0NDdFOEZFNEMKUldSTS91aEhkSVNtb3YxdHlUU3lYb3NJYjI4RWJVZ1BpbnNsOHBkMjg2Y2tjSG1STzk2RlhFelcK",
       "endpoints": [

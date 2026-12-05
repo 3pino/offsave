@@ -8,7 +8,7 @@ offsave の開発・リリースの手順です。利用・運用の説明は [R
 - `crates/server`: axum + SQLite。REST と、デバイスの WebSocket（`/api/ws/device`）。環境変数は [crates/server/README.md](crates/server/README.md)。
 - `app`: Tauri + Svelte の画面。見た目は [@3pino/design-system](https://github.com/3pino/design-system)・[ui-kit-web](https://github.com/3pino/ui-kit-web)・[app-kit-web](https://github.com/3pino/app-kit-web)（disnans と同じ）。色相は 144（`app/src/app.css`）。アイコンはリポジトリ直下の `icon.svg` から `npm run icons`。
 - 戻る操作（Android の戻る・PC の Alt+←）: `ui.pushLayer` で、開いているサブ画面・ダイアログを積む。戻ると、新しいものから 1 つずつ閉じ、何も開いていなければ、ホーム以外のタブからホームへ戻り、ホームなら、アプリが裏に回る。サブ画面を作るときは、`$effect` の中で `ui.pushLayer` を呼び、返り値を返す（`Settings.svelte` を参照）。
-- `app/src-tauri/plugins/apk-updater`: Android のアプリ更新（APK を取ってインストーラーを開く）。
+- Android のアプリ更新（APK を取ってインストーラーを開く）は、共通の [3pino/tauri-kit](https://github.com/3pino/tauri-kit) の `apk-updater`。取ってよいリポジトリは `app/src-tauri/tauri.conf.json` の `plugins.apk-updater.repo`。
 - `app/src-tauri/plugins/enforcer`: Android の強制（Kotlin）。`Engine.kt` は `crates/core` の判定の移植で、`crates/core/tests/vectors/engine.json` を両方で試験して一致を保つ。
 
 仕組み:
