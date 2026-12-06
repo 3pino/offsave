@@ -25,7 +25,7 @@
   import { session } from './lib/session.svelte';
   import { ui, type Tab } from './lib/ui.svelte';
   import { updater } from './lib/updater.svelte';
-  import { startUpdateWatch } from './lib/updateWatch';
+  import { startUpdateWatch } from '@3pino/app-kit-web/updater';
 
   onMount(() => {
     void names.load();
@@ -35,7 +35,12 @@
     // 右クリックの WebView の既定のメニュー（更新・保存・印刷など）は出さない
     const stopMenu = startContextMenuGuard();
     // アプリのアップデートを裏で確認し、新しい版があれば知らせる
-    const stopUpdate = startUpdateWatch();
+    const stopUpdate = startUpdateWatch({
+      updater,
+      keyPrefix: 'offsave',
+      notify: (version) =>
+        ui.toast(`新しいバージョン v${version} があります`, 'info', { label: '設定を開く', run: () => ui.selectTab('settings') }),
+    });
     return () => {
       stopViewport();
       stopZoom();
@@ -143,7 +148,7 @@
       {:else if ui.tab === 'events'}
         <Events />
       {:else}
-        <Settings_ />
+        <Settings_ {updater} />
       {/if}
     </main>
     <NavBar
