@@ -32,3 +32,4 @@ local.properties
 
 # ローカルだけで使うファイル（リポジトリには入れない）
 /AGENTS.md
+/FEEDBACKS.md
