@@ -8,7 +8,9 @@
 # 鍵は手元の ~/.config/offsave-keys/ にある。失うと、自動更新と APK の更新ができなくなる（入れ直しになる）。
 name: Release
 
+# 手で動かしたとき（workflow_dispatch）は、ビルドだけ（リリースは作らず、何も添付しない。版の照合は、一覧の先頭のファイルの版を読むだけ）。
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
@@ -115,7 +117,7 @@ jobs:
         with:
           shared-key: release-server
       - run: cargo build --release --locked -p offsave-server
-      - name: リリースに添付
+      - name: リリースに添付（タグのときだけ。手動のときは、版を確かめるだけ）
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -125,10 +127,12 @@ jobs:
           VERSION=$(jq -r .version app/src-tauri/tauri.conf.json)
           test "$(./$ASSET --version)" = "offsave-server $VERSION"
           sha256sum "$ASSET" > "$ASSET.sha256"
+          if [ "$GITHUB_REF_TYPE" != tag ]; then exit 0; fi
           gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --repo ${{ github.repository }}
 
   publish:
     needs: [create-release, desktop, android, server]
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: 3pino/works/.github/actions/release-publish@v0.12.0
