@@ -22,7 +22,7 @@ Android ── WebSocket（60 秒ごとのハートビート）──▶ サー�
 ## テスト
 
 ```sh
-npx --yes -p github:3pino/works#v0.10.0 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、offsave 独自の語は scripts/typos.tsv に足す）
+npx --yes -p github:3pino/works#v0.11.0 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、offsave 独自の語は scripts/typos.tsv に足す）
 cargo test --workspace && cargo clippy --workspace --all-targets   # 判定ロジック・サーバー
 cd app && npm install && npm run check && npm test                 # 画面の型検査・試験
 cd app/src-tauri/gen/android && ./gradlew :tauri-plugin-enforcer:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest
@@ -56,7 +56,7 @@ OFFSAVE_DEV=1 OFFSAVE_BIND=127.0.0.1:8090 OFFSAVE_DATA_DIR=/tmp/offsave-dev carg
 ## リリースの作り方
 
 ```sh
-scripts/bump-version.sh 0.3.0        # 版をそろえる（Tauri の設定・アプリ・サーバー）
+npx --yes -p github:3pino/works#v0.11.0 release-version bump 0.3.0   # 版をそろえる（scripts/version-files.txt の全ファイルと Cargo.lock）
 git commit -am "v0.3.0" && git push
 git tag -a v0.3.0 -m "..." && git push origin v0.3.0   # Actions がビルドし、署名して、Release を公開する
 ```
