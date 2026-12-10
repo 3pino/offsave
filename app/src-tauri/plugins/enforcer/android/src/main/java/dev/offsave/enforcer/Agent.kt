@@ -28,6 +28,12 @@ class Agent private constructor(context: Context) {
 
     /** 前面として数えないパッケージ（通知シェード・キーボードなど）。 */
     private val IGNORED = setOf("com.android.systemui", "android")
+
+    /**
+     * URL を読めないブラウザを使ったときに、友達へ通知するか。表（`Browsers`）に載っているかだけで決める方式をやめて、一旦とめている。
+     * 再開するときは true にする（どう直すかは docs/design/overview.md の「一旦とめた」の項目）。サーバー・画面はそのまま残してある。
+     */
+    const val REPORT_UNSUPPORTED_BROWSERS = false
   }
 
   val context: Context = context
@@ -178,8 +184,12 @@ class Agent private constructor(context: Context) {
   }
   private val unsupportedReportedAt = HashMap<String, Long>()
 
-  /** URL を読めないブラウザは、サイトの制限が効かないので、友達に知らせる（同じブラウザは 1 時間に 1 回）。 */
+  /**
+   * URL を読めないブラウザは、サイトの制限が効かないので、友達に知らせる（同じブラウザは 1 時間に 1 回）。
+   * いまは [REPORT_UNSUPPORTED_BROWSERS] が false なので、知らせない（許可リストに頼る方式をやめたため。復活するときは true にする）。
+   */
   private fun checkUnsupportedBrowser(pkg: String) {
+    if (!REPORT_UNSUPPORTED_BROWSERS) return
     if (Browsers.supported(pkg) || pkg !in browserPackages || pkg == context.packageName) return
     val t = SystemClock.elapsedRealtime()
     if (t - (unsupportedReportedAt[pkg] ?: -3_600_000L) < 3_600_000L) return
