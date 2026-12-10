@@ -105,33 +105,9 @@ jobs:
           keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
 
-  # サーバー。本番（Ubuntu 24.04）と glibc の版を合わせるため、ubuntu-24.04 でビルドする。
-  # サーバーの自動更新（OFFSAVE_AUTO_UPDATE=1）は、この資産と sha256 を取る。
-  server:
-    needs: create-release
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
-        with:
-          shared-key: release-server
-      - run: cargo build --release --locked -p offsave-server
-      - name: リリースに添付（タグのときだけ。手動のときは、版を確かめるだけ）
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ASSET=offsave-server_linux-x64
-          cp target/release/offsave-server "$ASSET"
-          # 想定の版を名乗るか（自動更新も同じ確認をする）
-          VERSION=$(jq -r .version app/src-tauri/tauri.conf.json)
-          test "$(./$ASSET --version)" = "offsave-server $VERSION"
-          sha256sum "$ASSET" > "$ASSET.sha256"
-          if [ "$GITHUB_REF_TYPE" != tag ]; then exit 0; fi
-          gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --repo ${{ github.repository }}
-
+  # サーバーは 3pino/pino-works-server でリリースする（ここでは作らない）
   publish:
-    needs: [create-release, desktop, android, server]
+    needs: [create-release, desktop, android]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:

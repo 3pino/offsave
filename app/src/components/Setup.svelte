@@ -65,7 +65,7 @@
     <div class="card">
       <label class="field">
         <span class="field-label">サーバーのアドレス</span>
-        <TextInput bind:value={serverUrl} placeholder="http://100.x.y.z:8090" autocapitalize="off" />
+        <TextInput bind:value={serverUrl} placeholder="http://100.x.y.z:8100/offsave" autocapitalize="off" />
       </label>
 
       {#if isAndroid}

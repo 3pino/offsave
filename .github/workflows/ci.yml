@@ -15,7 +15,7 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Rust（判定ロジック・サーバー）の試験と、画面の型検査・試験
+  # Rust（判定ロジック。サーバーは 3pino/pino-works-server）の試験と、画面の型検査・試験
   test:
     runs-on: ubuntu-latest
     steps:

@@ -23,11 +23,14 @@
   import { native } from './lib/native';
   import { protection } from './lib/protection.svelte';
   import { session } from './lib/session.svelte';
+  import { moveLegacyServer } from './lib/serverMove';
   import { ui, type Tab } from './lib/ui.svelte';
   import { updater } from './lib/updater.svelte';
   import { startUpdateWatch } from '@3pino/app-kit-web/updater';
 
   onMount(() => {
+    // 前の形の接続先（:8090）なら、移転先（:8100/offsave）へ書き換える（つながったときだけ）
+    void moveLegacyServer();
     void names.load();
     // キーボードを出したときも、アプリの高さを見えている高さに合わせる。拡大（ピンチ・Ctrl+ホイールなど）は止める
     const stopViewport = startViewportSync();

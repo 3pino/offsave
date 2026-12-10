@@ -46,7 +46,9 @@
 
 ### 3. サーバーに接続する
 
-アプリを起動し、管理者から教わったサーバーのアドレス（例: `http://100.x.y.z:8090`）を入力して「同意して接続する」を押します。
+アプリを起動し、管理者から教わったサーバーのアドレス（例: `http://100.x.y.z:8100/offsave`）を入力して「同意して接続する」を押します。
+
+前の形のアドレス（`http://100.x.y.z:8090`）で接続している場合は、アプリが新しいアドレスへ自動で移します。
 
 ### 4. Android の監視を有効にする
 
@@ -69,20 +71,14 @@ PayPay など一部のアプリは、 offsave が Accessibility を使ってい�
 
 ## サーバーを動かす（管理者）
 
-必要なもの: Rust（stable）、Tailscale
+サーバーは [3Pino Works Server](https://github.com/3pino/pino-works-server)（3pino のアプリの共通のサーバー）です。offsave はその `/offsave` の下にあります。動かし方・環境変数・自動更新は、そちらの README を見てください。offsave だけの設定は [offsave の部分の説明](https://github.com/3pino/pino-works-server/blob/master/crates/offsave/README.md)。
 
-```sh
-cargo build --release -p offsave-server
-OFFSAVE_BIND=<Tailscale の IP>:8090 OFFSAVE_DATA_DIR=/var/lib/offsave ./target/release/offsave-server
-```
-
-- Tailscale の IP は `tailscale ip -4` で確認できます。
-- 環境変数（自動更新など）は [crates/server/README.md](crates/server/README.md) を参照してください。
-- 友達を招待するには、Tailscale の管理画面でサーバー機を[ノード共有](https://tailscale.com/kb/1084/sharing)します（disnans と同じ）。**共有で入った人は、ACL で許可したポートにしか届きません。** disnans を共有済みでも、offsave のポートは別に足す必要があります（足さないと、友達の側は接続が止まったままになります）。
+- 友達を招待するには、Tailscale の管理画面でサーバー機を[ノード共有](https://tailscale.com/kb/1084/sharing)します（disnans と同じ）。**共有で入った人は、ACL で許可したポートにしか届きません。** サーバーのポート（8100）を許可してください（足さないと、友達の側は接続が止まったままになります）。
 
 ```jsonc
-// Access Controls（login.tailscale.com/admin/acls）の "acls" に足す。"server" は hosts に書いたサーバー機の名前
-{ "action": "accept", "src": ["autogroup:shared"], "dst": ["server:8090"] }
+// Access Controls（login.tailscale.com/admin/acls）の "acls" に足す。"server" は hosts に書いたサーバー機の名前。
+// 移行の間は、前の 8090 も残す
+{ "action": "accept", "src": ["autogroup:shared"], "dst": ["server:8100", "server:8090"] }
 ```
 
 サーバー管理者は、全員のデータを見られ、DB も書き換えられます。相互監視の前提で、管理者を信頼する運用です。
