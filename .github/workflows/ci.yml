@@ -17,11 +17,11 @@ env:
 jobs:
   # Rust（判定ロジック。サーバーは 3pino/pino-works-server）の試験と、画面の型検査・試験
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - run: npx --yes -p github:3pino/works#v0.12.0 check-docs
-      - run: npx --yes -p github:3pino/works#v0.12.0 check-typos
+      - run: npx --yes -p github:3pino/works#v0.13.2 check-docs
+      - run: npx --yes -p github:3pino/works#v0.13.2 check-typos
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -42,7 +42,7 @@ jobs:
 
   # Android（実機向けの arm64。デバッグ署名）。Kotlin の試験も実行する
   android:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     env:
       NDK_VERSION: 29.0.14206865
     steps:
@@ -89,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-26.04, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
