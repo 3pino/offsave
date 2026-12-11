@@ -52,7 +52,7 @@
     };
   });
 
-  // 外部リンクは、OS の既定のブラウザーで開く
+  // 外部リンクは、OS の既定のブラウザで開く
   onMount(() => {
     const onClick = (e: MouseEvent) => {
       const href = externalLinkHref(e, location.origin);

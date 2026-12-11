@@ -44,7 +44,7 @@ mod tests {
 
     #[test]
     fn overlapping_devices_are_not_double_counted() {
-        // 端末 A: 0–100、端末 B: 50–150 → 150
+        // デバイス A: 0–100、デバイス B: 50–150 → 150
         assert_eq!(union_len([(0, 100), (50, 150)], 0, 1000), 150);
     }
 

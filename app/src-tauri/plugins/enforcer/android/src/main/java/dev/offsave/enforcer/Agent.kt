@@ -53,8 +53,8 @@ class Agent private constructor(context: Context) {
   private var imePackages: Set<String>? = null
 
   // ---- 時計 ----
-  // サーバーの時刻を基準にし、端末を再起動しない限り経過時間（elapsedRealtime）で進める。
-  // 端末の時計を動かして日付をごまかすのを防ぎ、オフラインでも横ばいになる。
+  // サーバーの時刻を基準にし、デバイスを再起動しない限り経過時間（elapsedRealtime）で進める。
+  // デバイスの時計を動かして日付をごまかすのを防ぎ、オフラインでも横ばいになる。
   @Volatile private var anchorServer = 0L
   @Volatile private var anchorElapsed = 0L
   private var lastSkewReport = 0L

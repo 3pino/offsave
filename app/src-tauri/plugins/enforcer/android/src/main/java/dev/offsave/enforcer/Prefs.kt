@@ -47,7 +47,7 @@ class Prefs(context: Context) {
     get() = sp.getString("pause_package", null)
     set(v) = sp.edit().putString("pause_package", v).apply()
 
-  /** 一時停止を始めた時刻（端末の時計。UsageStats の出来事と同じ基準）。 */
+  /** 一時停止を始めた時刻（デバイスの時計。UsageStats の出来事と同じ基準）。 */
   var pauseStartedAt: Long
     get() = sp.getLong("pause_started_at", 0)
     set(v) = sp.edit().putLong("pause_started_at", v).apply()

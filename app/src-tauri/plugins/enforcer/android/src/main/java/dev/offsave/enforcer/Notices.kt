@@ -18,7 +18,7 @@ object Notices {
   const val CHANNEL_SERVICE = "service"
   const val SERVICE_ID = 1
 
-  /** 友達のイベントの通知チャンネル。種類ごとに、端末の設定で音・重要度・オンオフを変えられる。 */
+  /** 友達のイベントの通知チャンネル。種類ごとに、デバイスの設定で音・重要度・オンオフを変えられる。 */
   class EventChannel(val id: String, val name: String, val description: String, val importance: Int, val kinds: Set<String>)
 
   val EVENT_CHANNELS = listOf(
