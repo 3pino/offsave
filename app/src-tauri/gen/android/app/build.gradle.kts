@@ -21,6 +21,8 @@ val keystoreFile = System.getenv("OFFSAVE_KEYSTORE")?.let { file(it) }
     ?: File(keyDir, "android.jks").takeIf { it.exists() }
 val keystorePassword = System.getenv("OFFSAVE_KEYSTORE_PASSWORD")
     ?: File(keyDir, "android.password").takeIf { it.exists() }?.readText()?.trim()
+// The key alias: OFFSAVE_KEY_ALIAS (works' android-apk sets it from the secret ANDROID_KEY_ALIAS), else "offsave"
+val releaseKeyAlias = System.getenv("OFFSAVE_KEY_ALIAS") ?: "offsave"
 
 android {
     compileSdk = 37
@@ -30,7 +32,7 @@ android {
             create("release") {
                 storeFile = keystoreFile
                 storePassword = keystorePassword
-                keyAlias = "offsave"
+                keyAlias = releaseKeyAlias
                 keyPassword = keystorePassword
             }
         }

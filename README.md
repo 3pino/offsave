@@ -96,3 +96,7 @@ PayPay など一部のアプリは、 offsave が Accessibility を使ってい�
 ## 開発
 
 開発・テスト・リリースの手順は [CONTRIBUTING.md](CONTRIBUTING.md)、設計の経緯と決定事項は [docs/design/overview.md](docs/design/overview.md) にあります。
+
+## ライセンス
+
+MIT
