@@ -21,7 +21,7 @@
   import type { UserSettings } from '../lib/types';
   import AndroidSettings from './AndroidSettings.svelte';
   import Friends from './Friends.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
   import ProtectionPanel from './ProtectionPanel.svelte';
   import SettingsDevices from './SettingsDevices.svelte';
   import SettingsHidden from './SettingsHidden.svelte';

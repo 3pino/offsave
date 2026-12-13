@@ -8,7 +8,7 @@
   import { session } from '../lib/session.svelte';
   import type { UserStatus } from '../lib/types';
   import KeyIcon from './KeyIcon.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
   import TargetPicker from './TargetPicker.svelte';
 
   // 「今日の利用」で初めは隠すアプリ・サイト（表示だけの設定。記録や制限には関係しない。一覧は全員で同じ）

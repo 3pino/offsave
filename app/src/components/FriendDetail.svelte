@@ -7,7 +7,7 @@
   import { viewing } from '../lib/viewing.svelte';
   import type { DeviceInfo, Friend, UserStatus } from '../lib/types';
   import DeviceList from './DeviceList.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
 
   // 友達の詳細: デバイスの一覧（削除できる）と、友達の解消。利用の統計はホーム、ルールはルールの見出しで人を選んで見る
   let { friend, onback }: { friend: Friend; onback: () => void } = $props();

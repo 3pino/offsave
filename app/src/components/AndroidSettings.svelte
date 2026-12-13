@@ -11,7 +11,7 @@
   import { native } from '../lib/native';
   import type { AndroidSettingKind } from '../lib/types';
   import { ui } from '../lib/ui.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
 
   // 「アプリ情報」の画面には、無効化・アンインストール・強制停止のボタンがあるので、開くと自動でここに戻される（友達には通知しない）。
   // ここからは、アプリ情報を経由せず、各項目に直接飛べる。

@@ -9,7 +9,7 @@
   import type { UserStatus } from '../lib/types';
   import type { UsageTarget } from '../lib/usage';
   import { viewing } from '../lib/viewing.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
   import PersonHeading from './PersonHeading.svelte';
   import UsageDetail from './UsageDetail.svelte';
   import UsagePanel from './UsagePanel.svelte';

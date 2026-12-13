@@ -12,7 +12,7 @@
   import type { Limit, Rule, RuleInput, Target } from '../lib/types';
   import KeyIcon from './KeyIcon.svelte';
   import LimitEditor from './LimitEditor.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
   import TargetPicker from './TargetPicker.svelte';
 
   // ルールの追加・編集。2 つの画面に分ける: ① 名前と対象 → ② 制限

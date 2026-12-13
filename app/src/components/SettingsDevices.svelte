@@ -5,7 +5,7 @@
   import { ui } from '../lib/ui.svelte';
   import type { DeviceInfo, UserStatus } from '../lib/types';
   import DeviceList from './DeviceList.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
 
   // 自分のデバイスの一覧。削除すると、友達に通知される
   let { onback, onunlink }: { onback: () => void; onunlink: () => void } = $props();

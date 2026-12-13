@@ -15,7 +15,7 @@
   import { isSite, ruleOfKey, sumSeconds, type UsageTarget } from '../lib/usage';
   import { usagePrefs } from '../lib/usagePrefs.svelte';
   import KeyIcon from './KeyIcon.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
   import RuleEditor from './RuleEditor.svelte';
   import UsagePages from './UsagePages.svelte';
   import UsageStats from './UsageStats.svelte';

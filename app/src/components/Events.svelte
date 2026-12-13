@@ -4,7 +4,7 @@
   import { ALERT_KINDS, EVENT_LABEL, dateTime } from '../lib/format';
   import { session } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
 
   const me = $derived(session.saved!.userId);
 

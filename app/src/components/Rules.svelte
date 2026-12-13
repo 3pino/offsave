@@ -14,7 +14,7 @@
   import { viewing } from '../lib/viewing.svelte';
   import type { Rule, RuleInput, RuleStatus, UserStatus } from '../lib/types';
   import KeyIcon from './KeyIcon.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
   import PersonHeading from './PersonHeading.svelte';
   import RuleEditor from './RuleEditor.svelte';
   import TargetPicker from './TargetPicker.svelte';

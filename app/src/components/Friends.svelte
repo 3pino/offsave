@@ -7,7 +7,7 @@
   import { ui } from '../lib/ui.svelte';
   import type { Friend, User } from '../lib/types';
   import FriendDetail from './FriendDetail.svelte';
-  import Page from './Page.svelte';
+  import Page from '@3pino/ui-kit-web/Page.svelte';
 
   // 友達の一覧・申請・承認（設定の中の画面）
   let { onback }: { onback: () => void } = $props();
