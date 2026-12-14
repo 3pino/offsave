@@ -33,6 +33,9 @@ class TrackerTest {
     )
     // 返事が来る前は消えない（再送できる）
     assertEquals(2, tr.beginUploadSegments().size)
+    // ルールの変更で届いた方針は、返事ではない
+    tr.applyPolicy(policyJson(), ack = false)
+    assertEquals(2, tr.beginUploadSegments().size)
     tr.applyPolicy(policyJson())
     assertTrue(tr.beginUploadSegments().isEmpty())
   }

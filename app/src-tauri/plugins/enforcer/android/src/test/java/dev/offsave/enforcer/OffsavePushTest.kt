@@ -29,4 +29,29 @@ class OffsavePushTest {
     assertFalse(OffsavePush.isOwn(event, "u2"))
     assertFalse(OffsavePush.isOwn(event, null))
   }
+
+  @Test fun usesPinohubOnlyForTheSameServer() {
+    assertTrue(OffsavePush.usesPinohub("http://h:8100/offsave", "http://h:8100", null))
+    assertTrue(OffsavePush.usesPinohub("http://H:8100/offsave/", "http://h:8100/", ""))
+    assertFalse(OffsavePush.usesPinohub("http://other:8100/offsave", "http://h:8100", null))
+    assertFalse(OffsavePush.usesPinohub("http://h:8090", "http://h:8100", null))
+    assertFalse(OffsavePush.usesPinohub("http://h:8100/offsave", "", null))
+    assertFalse(OffsavePush.usesPinohub(null, "http://h:8100", null))
+    // 開発用のユーザーは、pinohub の接続の利用者と違うので使わない
+    assertFalse(OffsavePush.usesPinohub("http://h:8100/offsave", "http://h:8100", "bob"))
+  }
+
+  @Test fun wrapsAMessageForUp() {
+    val up = OffsavePush.up("tok", JSONObject().put("type", "heartbeat"), 7)
+    assertEquals("tok", up.getString("token"))
+    assertEquals("heartbeat", up.getJSONObject("msg").getString("type"))
+    assertEquals(7L, up.getLong("ref"))
+  }
+
+  @Test fun readsRepliesToUp() {
+    assertEquals("policy" to 7L, OffsavePush.reply(JSONObject().put("type", "policy").put("ref", 7)))
+    assertEquals("policy" to -1L, OffsavePush.reply(JSONObject().put("type", "policy")))
+    assertEquals("error" to 3L, OffsavePush.reply(JSONObject().put("type", "error").put("ref", 3)))
+    assertNull(OffsavePush.reply(JSONObject().put("type", "event")))
+  }
 }

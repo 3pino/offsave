@@ -120,8 +120,9 @@ class Tracker(private val store: StateStore) {
 
   // ---- 方針 ----
 
+  /** [ack]: この方針が、送った利用区間への返事（届いたものを消す）。ルールの変更で届いた方針は false。 */
   @Synchronized
-  fun applyPolicy(json: String) {
+  fun applyPolicy(json: String, ack: Boolean = true) {
     val p = Wire.policy(JSONObject(json))
     policyJson = json
     policy = p
@@ -129,7 +130,7 @@ class Tracker(private val store: StateStore) {
     val horizon = p.serverTime - 3 * DAY_MS
     graces.entries.removeAll { it.value < horizon }
     // サーバーに届いたものは消す
-    ackUpload()
+    if (ack) ackUpload()
     val dayStart = logicalDay(p.serverTime, p.clock).start - DAY_MS
     segments.removeAll { it.end < dayStart }
     persist()

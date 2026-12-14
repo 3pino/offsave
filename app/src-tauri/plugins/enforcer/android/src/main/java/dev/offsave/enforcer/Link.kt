@@ -2,6 +2,8 @@ package dev.offsave.enforcer
 
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
+import dev.threepino.pinohub.PinohubLink
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -12,17 +14,25 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
- * サーバーの WebSocket（`/api/ws/device`）。
+ * サーバーとのやり取り。pinohub がこのアプリと同じサーバーにつながっていれば、pinohub の `up` で送り、
+ * 返事は pinohub の push で受ける（[onPinohub]）。そうでなければ、自分の WebSocket（`/api/ws/device`）。
  *
- * 接続している間は 60 秒ごとにハートビートを送る。ハートビートには監視の状態と前面のアプリを載せ、
+ * 60 秒ごとにハートビートを送る。ハートビートには監視の状態と前面のアプリを載せ、
  * 続いている利用区間はここで区切って送る。返事の方針で、制限を更新する。
  * 切れたら間隔を空けて再接続する。接続できなくても、最後に受け取った方針で制限は続く。
+ * pinohub 経由の返事が 2 回続けて来なければ、しばらく自分の WebSocket に戻る。
  */
 class Link(private val agent: Agent) {
   companion object {
     const val HEARTBEAT_MS = 60_000L
     private const val MAX_BACKOFF_MS = 30_000L
+    /** pinohub 経由のハートビートの返事を待つ時間。 */
+    private const val UP_ANSWER_MS = 45_000L
+    /** pinohub 経由をやめたあと、もう一度試すまで。 */
+    private const val UP_OFF_MS = 10 * 60_000L
   }
+
+  private enum class Via { NONE, SOCKET, PINOHUB }
 
   private val client: OkHttpClient = OkHttpClient.Builder()
     .connectTimeout(10, TimeUnit.SECONDS)
@@ -33,8 +43,11 @@ class Link(private val agent: Agent) {
   private val handler = Handler(thread.looper)
 
   @Volatile private var socket: WebSocket? = null
-  @Volatile var connected = false
-    private set
+  /** 自分の WebSocket が開いている。 */
+  @Volatile private var socketOpen = false
+  @Volatile private var via = Via.NONE
+  /** サーバーとやり取りできている（自分の WebSocket か、pinohub 経由）。 */
+  val connected: Boolean get() = via == Via.PINOHUB || socketOpen
   @Volatile var lastError: String? = null
     private set
   @Volatile var lastPolicyAt = 0L
@@ -46,10 +59,18 @@ class Link(private val agent: Agent) {
   private val pendingReports = ArrayList<JSONObject>()
   private val sentLabels = HashSet<String>()
 
+  // pinohub 経由（handler のスレッドだけが触る）
+  private var upRef = 0L
+  /** 返事を待っているハートビートの ref（-1: 待っていない）。 */
+  private var upWaiting = -1L
+  private var upWaitingSince = 0L
+  private var upMisses = 0
+  private var pinohubOffUntil = 0L
+
   private val tick = object : Runnable {
     override fun run() {
       if (!running) return
-      if (connected) sendHeartbeat() else connect()
+      step()
       handler.postDelayed(this, HEARTBEAT_MS)
     }
   }
@@ -58,7 +79,7 @@ class Link(private val agent: Agent) {
     handler.post {
       if (running) return@post
       running = true
-      connect()
+      step()
       handler.postDelayed(tick, HEARTBEAT_MS)
     }
   }
@@ -68,11 +89,116 @@ class Link(private val agent: Agent) {
     handler.post {
       running = false
       handler.removeCallbacksAndMessages(null)
-      if (bye) socket?.send(JSONObject().put("type", "bye").toString())
+      val msg = JSONObject().put("type", "bye")
+      if (bye) {
+        if (via == Via.PINOHUB) sendUp(msg) else socket?.send(msg.toString())
+      }
       socket?.close(1000, "bye")
       socket = null
-      connected = false
+      socketOpen = false
       connecting = false
+      via = Via.NONE
+      upWaiting = -1
+    }
+  }
+
+  /** ハートビートを送る。pinohub 経由で送れなければ、自分の WebSocket で。 */
+  private fun step() {
+    if (tryPinohub()) return
+    val ws = socket
+    if (socketOpen && ws != null) sendHeartbeat { ws.send(it) } else connect()
+  }
+
+  // ---- pinohub 経由 ----
+
+  /** pinohub 経由でハートビートを送れたら true。使えないときは false（自分の WebSocket を使う）。 */
+  private fun tryPinohub(): Boolean {
+    val now = SystemClock.elapsedRealtime()
+    if (now < pinohubOffUntil) return false
+    val prefs = agent.prefs
+    if (prefs.token.isNullOrEmpty()) return false
+    val server = PinohubLink.server(agent.context)
+    if (server.state != "connected" || !OffsavePush.usesPinohub(prefs.serverUrl, server.url, prefs.devUser)) {
+      leavePinohub()
+      return false
+    }
+    if (via == Via.PINOHUB && upWaiting >= 0 && now - upWaitingSince > UP_ANSWER_MS) {
+      upMisses++
+      if (upMisses >= 2) {
+        offPinohub("pinohub 経由の返事が来ません")
+        return false
+      }
+    }
+    val ref = ++upRef
+    if (!sendHeartbeat { sendUp(JSONObject(it), ref) }) {
+      offPinohub(lastError ?: "pinohub に送れません")
+      return false
+    }
+    if (via != Via.PINOHUB) {
+      via = Via.PINOHUB
+      lastError = null
+      closeSocket()
+    }
+    if (upWaiting < 0) upWaitingSince = now
+    upWaiting = ref
+    return true
+  }
+
+  /** pinohub に渡す。だめなら false（理由は [lastError]）。 */
+  private fun sendUp(msg: JSONObject, ref: Long = ++upRef): Boolean {
+    val token = agent.prefs.token ?: return false
+    val why = PinohubLink.up(agent.context, OffsavePush.up(token, msg, ref)) ?: return true
+    lastError = "pinohub に送れません（$why）"
+    return false
+  }
+
+  /** pinohub が使えなくなった（サーバーが違う・つながっていない）。罰なしで自分の WebSocket に戻る。 */
+  private fun leavePinohub() {
+    if (via != Via.PINOHUB) return
+    via = Via.NONE
+    upWaiting = -1
+    upMisses = 0
+    sentLabels.clear()
+    agent.tracker.onDisconnected()
+  }
+
+  /** pinohub 経由がうまくいかない。しばらく自分の WebSocket を使う。 */
+  private fun offPinohub(why: String) {
+    leavePinohub()
+    upWaiting = -1
+    upMisses = 0
+    agent.tracker.onDisconnected()
+    pinohubOffUntil = SystemClock.elapsedRealtime() + UP_OFF_MS
+    lastError = why
+    connect()
+  }
+
+  private fun closeSocket() {
+    val ws = socket ?: return
+    socket = null
+    socketOpen = false
+    connecting = false
+    ws.close(1000, "pinohub")
+  }
+
+  /** pinohub の push で届いた、`up` への返事（`policy`・`error`）。 */
+  fun onPinohub(data: JSONObject) {
+    handler.post {
+      val (type, ref) = OffsavePush.reply(data) ?: return@post
+      if (ref >= 0) upMisses = 0
+      when (type) {
+        "policy" -> {
+          // 待っていたハートビートへの返事なら、送った利用区間が届いた
+          val ack = ref >= 0 && ref == upWaiting && via == Via.PINOHUB
+          if (ack) upWaiting = -1
+          applyPolicy(data.toString(), ack)
+        }
+        "error" -> {
+          val message = data.optString("message")
+          // 送ったものへのエラー（トークンが違う・別のユーザー）は、自分の WebSocket で確かめ直す
+          if (ref >= 0 && via == Via.PINOHUB) offPinohub(message) else lastError = message
+        }
+      }
     }
   }
 
@@ -87,7 +213,7 @@ class Link(private val agent: Agent) {
   }
 
   private fun connect() {
-    if (connecting || connected || !running) return
+    if (connecting || socketOpen || via == Via.PINOHUB || !running) return
     val prefs = agent.prefs
     val base = prefs.serverUrl
     val token = prefs.token
@@ -107,16 +233,22 @@ class Link(private val agent: Agent) {
     socket = client.newWebSocket(request, object : WebSocketListener() {
       override fun onOpen(webSocket: WebSocket, response: Response) {
         handler.post {
+          // pinohub 経由に切り替えたあとに開いたもの
+          if (webSocket !== socket) {
+            webSocket.close(1000, "pinohub")
+            return@post
+          }
           connecting = false
-          connected = true
+          socketOpen = true
+          via = Via.SOCKET
           lastError = null
           backoff = 2_000L
-          sendHeartbeat()
+          sendHeartbeat { webSocket.send(it) }
         }
       }
 
       override fun onMessage(webSocket: WebSocket, text: String) {
-        handler.post { handleMessage(text) }
+        handler.post { if (webSocket === socket) handleMessage(text) }
       }
 
       override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
@@ -136,26 +268,34 @@ class Link(private val agent: Agent) {
 
   private fun onLost(ws: WebSocket, why: String) {
     if (ws !== socket) return
-    connected = false
+    socket = null
+    socketOpen = false
+    if (via == Via.SOCKET) via = Via.NONE
     connecting = false
     lastError = why
     sentLabels.clear() // 届いたか分からないので、つながったときにもう一度送る
     agent.tracker.onDisconnected()
     if (!running) return
-    // 次のハートビートを待たずに、間隔を空けてつなぎ直す
-    handler.postDelayed({ connect() }, backoff)
+    // 次のハートビートを待たずに、間隔を空けて送り直す（pinohub が使えれば、そちらで）
+    handler.postDelayed({ step() }, backoff)
     backoff = minOf(backoff * 2, MAX_BACKOFF_MS)
   }
 
   // ---- 送信 ----
 
-  /** すぐにハートビートを送る（監視が外れたときなど）。つながっていなければ何もしない。 */
+  /** すぐにハートビートを送る（監視が外れたときなど）。つながっていなければ、つなぎにいく。 */
   fun heartbeatNow() {
-    handler.post { if (connected) sendHeartbeat() else connect() }
+    handler.post { if (running) step() }
   }
 
-  private fun sendHeartbeat() {
-    val ws = socket ?: return
+  /** ハートビートと、たまっているものを [send] で送る。どれかが送れなければ false。 */
+  private fun sendHeartbeat(out: (String) -> Boolean): Boolean {
+    var ok = true
+    val ws = object {
+      fun send(text: String) {
+        if (ok && !out(text)) ok = false
+      }
+    }
     val now = agent.now()
     val tracker = agent.tracker
     tracker.cut(now)
@@ -188,7 +328,7 @@ class Link(private val agent: Agent) {
       ws.send(JSONObject().put("type", "pages").put("pages", JSONArray(pages.map(Wire::pageJson))).toString())
     }
     for (r in pendingReports.toList()) ws.send(r.toString())
-    pendingReports.clear()
+    if (ok) pendingReports.clear()
 
     // off にされた設定があれば知らせる（プロセスが再起動したときもここで気づく。送るのはこの直後）
     agent.watch.check()
@@ -209,6 +349,7 @@ class Link(private val agent: Agent) {
         .toString(),
     )
     tracker.persist()
+    return ok
   }
 
   /** 友達に知らせるイベント。つながっていなければ、つながったときに送る。 */
@@ -216,7 +357,12 @@ class Link(private val agent: Agent) {
     val msg = JSONObject().put("type", "report").put("kind", kind).put("message", message)
     handler.post {
       val ws = socket
-      if (connected && ws != null) ws.send(msg.toString()) else if (pendingReports.size < 20) pendingReports.add(msg)
+      val sent = when {
+        via == Via.PINOHUB -> sendUp(msg)
+        socketOpen && ws != null -> ws.send(msg.toString())
+        else -> false
+      }
+      if (!sent && pendingReports.size < 20) pendingReports.add(msg)
     }
   }
 
@@ -232,17 +378,19 @@ class Link(private val agent: Agent) {
       return
     }
     when (o.optString("type")) {
-      "policy" -> {
-        try {
-          agent.tracker.applyPolicy(text)
-          lastPolicyAt = System.currentTimeMillis()
-          agent.onPolicy()
-        } catch (e: Exception) {
-          lastError = "方針を読めません: ${e.message}"
-        }
-      }
+      "policy" -> applyPolicy(text, ack = true)
       "event" -> agent.onEvent(o.getJSONObject("event"))
       "error" -> lastError = o.optString("message")
+    }
+  }
+
+  private fun applyPolicy(text: String, ack: Boolean) {
+    try {
+      agent.tracker.applyPolicy(text, ack)
+      lastPolicyAt = System.currentTimeMillis()
+      agent.onPolicy()
+    } catch (e: Exception) {
+      lastError = "方針を読めません: ${e.message}"
     }
   }
 }

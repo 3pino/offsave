@@ -111,6 +111,7 @@ Tailscale(ノード共有)の上でだけ動き、[disnans](https://github.com/3
 ## 5. 検知と通知
 
 - ハートビートは、サーバーへの WebSocket に 60 秒ごとに送るメッセージ(監視の状態・前面のもの・未送信の利用区間を載せ、返事で方針を受け取る)。友達への即時通知も同じ経路で受ける。pinohub が入っていれば、同じ通知が pinohub（push）からも届く（サーバーは両方に送る。アプリはイベントの ID で重複を除き、通知は 1 回だけ出す）。これは、pinohub への移行の最初の段階（pinohub の `development/plan_server-link.md`）。
+- pinohub がこのアプリと同じサーバー（設定のアドレスが `<pinohub のアドレス>/offsave`）につながっていれば、アプリは自分の WebSocket を開かず、同じメッセージを pinohub の `up` で送る（`Link.kt`）。返事の方針は pinohub の push で、このデバイスだけに届く。返事には送ったときの `ref` が付き、合うものだけで利用区間を「届いた」として消す（ルールの変更で届く方針は `ref` が無い）。pinohub 経由の返事が 2 回続けて来ない・エラーが返るときは、10 分間、自分の WebSocket に戻る。サーバーの決まりは pino-works-server の `crates/offsave/README.md`。
   - Android: foreground service(disnans と同じやり方)。
   - **要検証**: 画面オフの深い Doze の間は、電池の最適化から除外していても、タイマーが止まって途絶えることがある。実機で、夜間の途絶の誤通知がどのくらい出るかを測る。
 - 端末の時計は、サーバーの時刻を基準に、経過時間(elapsedRealtime)で進める(**実装済み**)。端末の時計を動かしても、日付や制限は動かない。3 分以上ずれていたら、友達に通知する。
