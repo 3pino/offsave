@@ -18,7 +18,7 @@ Tailscale(ノード共有)の上でだけ動き、[disnans](https://github.com/3
 
 - disnans と同じ系統の構成: `crates/core` + Tauri(Svelte)。`core` は判定ロジックとサーバーとの型。デスクトップのエージェントを作るときに、クライアント用のクレートを足す。
 - 認証は Tailscale の whois(disnans と同じ)。ノード共有で友達を招待し、ACL にサーバーのポートを追加する。
-- **決定**: サーバーは、disnans と同じ 3Pino Works Server（[pino-works-server](https://github.com/3pino/pino-works-server)、axum + SQLite）の `/offsave` の下。DB とユーザーは、今は disnans と別。以前は別サーバープロセス（:8090）だった。
+- **決定**: サーバーは、disnans と同じ 3pino Works Server（[pino-works-server](https://github.com/3pino/pino-works-server)、axum + SQLite）の `/offsave` の下。DB とユーザーは、今は disnans と別。以前は別サーバープロセス（:8090）だった。
 - Rust の共通コア(ルール評価・集計・同期・オフライン動作)と、OS ごとの部品に分ける。
   - Android: Kotlin(Accessibility Service・Device Admin・UsageStats)。Tauri から呼ぶ。
   - Windows: サービス(監視・ハートビート・ヘルパーの再起動)+ ユーザーセッション内のヘルパー(前面ウィンドウ取得・オーバーレイ)。

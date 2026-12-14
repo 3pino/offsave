@@ -71,7 +71,7 @@ PayPay など一部のアプリは、 offsave が Accessibility を使ってい�
 
 ## サーバーを動かす（管理者）
 
-サーバーは [3Pino Works Server](https://github.com/3pino/pino-works-server)（3pino のアプリの共通のサーバー）です。offsave はその `/offsave` の下にあります。動かし方・環境変数・自動更新は、そちらの README を見てください。offsave だけの設定は [offsave の部分の説明](https://github.com/3pino/pino-works-server/blob/master/crates/offsave/README.md)。
+サーバーは [3pino Works Server](https://github.com/3pino/pino-works-server)（3pino のアプリの共通のサーバー）です。offsave はその `/offsave` の下にあります。動かし方・環境変数・自動更新は、そちらの README を見てください。offsave だけの設定は [offsave の部分の説明](https://github.com/3pino/pino-works-server/blob/master/crates/offsave/README.md)。
 
 - 友達を招待するには、Tailscale の管理画面でサーバー機を[ノード共有](https://tailscale.com/kb/1084/sharing)します（disnans と同じ）。**共有で入った人は、ACL で許可したポートにしか届きません。** サーバーのポート（8100）を許可してください（足さないと、友達の側は接続が止まったままになります）。
 

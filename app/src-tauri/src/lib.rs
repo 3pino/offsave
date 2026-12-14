@@ -19,5 +19,5 @@ pub fn run() {
 
     builder
         .run(tauri::generate_context!())
-        .expect("offsave の起動に失敗しました");
+        .expect("Offsave の起動に失敗しました");
 }

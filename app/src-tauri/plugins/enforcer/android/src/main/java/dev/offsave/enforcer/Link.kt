@@ -125,13 +125,13 @@ class Link(private val agent: Agent) {
     if (via == Via.PINOHUB && upWaiting >= 0 && now - upWaitingSince > UP_ANSWER_MS) {
       upMisses++
       if (upMisses >= 2) {
-        offPinohub("pinohub 経由の返事が来ません")
+        offPinohub("Pinohub 経由の返事が来ません")
         return false
       }
     }
     val ref = ++upRef
     if (!sendHeartbeat { sendUp(JSONObject(it), ref) }) {
-      offPinohub(lastError ?: "pinohub に送れません")
+      offPinohub(lastError ?: "Pinohub に送れません")
       return false
     }
     if (via != Via.PINOHUB) {
@@ -148,7 +148,7 @@ class Link(private val agent: Agent) {
   private fun sendUp(msg: JSONObject, ref: Long = ++upRef): Boolean {
     val token = agent.prefs.token ?: return false
     val why = PinohubLink.up(agent.context, OffsavePush.up(token, msg, ref)) ?: return true
-    lastError = "pinohub に送れません（$why）"
+    lastError = "Pinohub に送れません（$why）"
     return false
   }
 
