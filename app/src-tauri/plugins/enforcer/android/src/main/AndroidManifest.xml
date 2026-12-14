@@ -85,5 +85,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- pinohub が渡すサーバーからのメッセージ（友達のイベント）を受け取るクラス。受け口（receiver）は tauri-kit のライブラリが持つ -->
+        <meta-data
+            android:name="dev.threepino.pinohub.handler"
+            android:value="dev.offsave.enforcer.OffsavePushHandler" />
     </application>
 </manifest>

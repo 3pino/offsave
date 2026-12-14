@@ -14,7 +14,8 @@ pub fn run() {
     #[cfg(target_os = "android")]
     let builder = builder
         .plugin(tauri_plugin_enforcer::init())
-        .plugin(tauri_plugin_apk_updater::init());
+        .plugin(tauri_plugin_apk_updater::init())
+        .plugin(tauri_plugin_pinohub::init());
 
     builder
         .run(tauri::generate_context!())

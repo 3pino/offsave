@@ -52,6 +52,11 @@ class Prefs(context: Context) {
     get() = sp.getLong("pause_started_at", 0)
     set(v) = sp.edit().putLong("pause_started_at", v).apply()
 
+  /** 通知した友達のイベントの ID（`SeenEvents` の保存の形）。 */
+  var seenEvents: String?
+    get() = sp.getString("seen_events", null)
+    set(v) = sp.edit().putString("seen_events", v).apply()
+
   val configured: Boolean get() = !serverUrl.isNullOrEmpty() && !token.isNullOrEmpty()
 
   fun clear() {

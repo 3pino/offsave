@@ -45,6 +45,8 @@ dependencies {
     implementation("dev.rikka.shizuku:api:${versions.getProperty("shizuku")}")
     implementation("dev.rikka.shizuku:provider:${versions.getProperty("shizuku")}")
     implementation(project(":tauri-android"))
+    // pinohub が渡すメッセージの受け口（tauri-kit。プラグインの組み込みは tauri.settings.gradle）
+    implementation(project(":tauri-plugin-pinohub"))
     testImplementation("junit:junit:${versions.getProperty("junit")}")
     // JVM の試験では Android の org.json が使えないので、同じ API の実装を入れる
     testImplementation("org.json:json:${versions.getProperty("json")}")

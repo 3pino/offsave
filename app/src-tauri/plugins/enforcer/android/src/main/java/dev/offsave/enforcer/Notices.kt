@@ -165,6 +165,8 @@ object Notices {
     if (android.os.Build.VERSION.SDK_INT >= 33 &&
       context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) return
+    // WebSocket と pinohub の両方から届くので、同じイベントは 1 回だけ
+    if (!firstTime(context, event.getString("id"))) return
     ensureChannels(context)
     val who = event.getJSONObject("user").getString("display_name")
     val kind = event.getString("kind")
@@ -181,5 +183,14 @@ object Notices {
     // 同じ ID で上書きしないように、イベントの ID から作る
     val id = (event.getString("id").hashCode() and 0x7fffffff) + 100
     NotificationManagerCompat.from(context).notify(id, n)
+  }
+
+  @Synchronized
+  private fun firstTime(context: Context, id: String): Boolean {
+    val prefs = Prefs(context)
+    val seen = SeenEvents(prefs.seenEvents)
+    if (!seen.add(id)) return false
+    prefs.seenEvents = seen.save()
+    return true
   }
 }
