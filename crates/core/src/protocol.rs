@@ -146,7 +146,7 @@ pub struct UserStatus {
     /// 利用したアプリの表示名。
     #[serde(default)]
     pub labels: Vec<KeyLabel>,
-    /// Accessibility を拒むアプリ（決済アプリなど）。これが前面にある間だけ、デバイスは Accessibility を外す。友達だけが決められる。
+    /// Accessibility を拒むアプリ（決済アプリなど）。これが前面にある間だけ、デバイスは Accessibility を外す。全員で 1 つの一覧で、誰でも変えられる（変えると全員に通知される）。
     #[serde(default)]
     pub pause_apps: Vec<String>,
     /// 「今日の利用」で初めは隠すアプリ・サイト。全員で同じ一覧（表示だけの設定）。

@@ -10,10 +10,13 @@ import { ui } from './ui.svelte';
  */
 const LEGACY_KEY = 'offsave.hiddenUsage';
 
-class Hidden {
+/** サーバーが全員で 1 つだけ持つ一覧。すぐ画面に反映し、送ったあとはサーバーの答えに合わせる */
+class SharedKeys {
   keys = $state.raw<string[]>([]);
   /** 変更の送信中は、古い状態で上書きしない */
-  private pending = 0;
+  protected pending = 0;
+
+  constructor(private readonly send: (api: Api, add: string[], remove: string[]) => Promise<string[]>) {}
 
   has = (key: string) => this.keys.includes(key);
 
@@ -28,7 +31,7 @@ class Hidden {
     this.keys = [...before.filter((k) => !remove.includes(k)), ...add.filter((k) => !before.includes(k))];
     this.pending++;
     try {
-      this.keys = await api.changeHidden(add, remove);
+      this.keys = await this.send(api, add, remove);
     } catch (e) {
       this.keys = before;
       ui.toast(errorText(e), 'error');
@@ -37,6 +40,9 @@ class Hidden {
     }
   }
 
+}
+
+class Hidden extends SharedKeys {
   /**
    * 以前は、このデバイスだけに持っていた。あれば、サーバーの一覧に足す（和集合）。
    * 送れたら、このデバイスの分は消す。送れなければ、残して次に試す。
@@ -61,4 +67,10 @@ class Hidden {
   }
 }
 
-export const hidden = new Hidden();
+export const hidden = new Hidden((api, add, remove) => api.changeHidden(add, remove));
+
+/**
+ * 監視を一時停止するアプリ（決済アプリなど、Accessibility が有効だと使えないアプリ。設定の「一時停止するアプリ」）。
+ * 一覧はサーバーが 1 つだけ持ち、全員に効く。誰でも足し・外しでき、変えると全員に通知される。
+ */
+export const pauseApps = new SharedKeys((api, add, remove) => api.changePauseApps(add, remove));

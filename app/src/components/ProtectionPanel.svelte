@@ -39,7 +39,7 @@
   const SHIZUKU_MESSAGE: Record<string, string> = {
     not_running: 'Shizuku が動いていません。Shizuku のアプリを開いて、開始してからもう一度試してください',
     too_old: 'Shizuku が古いです。更新してからもう一度試してください',
-    denied: 'Shizuku で許可されませんでした。Shizuku のアプリで、offsave を許可してください',
+    denied: 'Shizuku で許可されませんでした。Shizuku のアプリで、Offsave を許可してください',
     failed: '付けられませんでした。下の PC の手順で付けてください',
   };
 
@@ -79,7 +79,7 @@
               ? '決済アプリなどのため、いま一時停止中です（アプリを離れると戻ります）。'
               : ns.accessibility
                 ? ''
-              : '一覧から offsave を選んで有効にします。「制限された設定」と出たら、「アプリ情報」の右上のメニューから許可してください。',
+              : '一覧から Offsave を選んで有効にします。「制限された設定」と出たら、「アプリ情報」の右上のメニューから許可してください。',
           },
           {
             ok: ns.deviceAdmin,
@@ -153,7 +153,7 @@
 
   {#if !ns.canWriteSecure}
     <h2 class="block-title">設定の書き込みの権限を付ける</h2>
-    <p class="muted small">付けるのは 1 回だけです（offsave をアンインストールするまで有効）。更新しても消えません。</p>
+    <p class="muted small">付けるのは 1 回だけです（Offsave をアンインストールするまで有効）。更新しても消えません。</p>
 
     <h3 class="sub-title">方法 1: Shizuku（PC なし）</h3>
     <p class="muted small">

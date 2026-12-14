@@ -66,7 +66,7 @@ class SettingsWatch(private val agent: Agent) {
     if (before.isNotEmpty()) {
       val lost = lost(before, now).map { LABELS.getValue(it) }
       if (lost.isNotEmpty()) {
-        agent.link.report("protection_disabled", "Android の設定で、offsave の「${lost.joinToString("」「")}」が off にされました")
+        agent.link.report("protection_disabled", "Android の設定で、Offsave の「${lost.joinToString("」「")}」が off にされました")
       }
     }
     val saved = encode(now)

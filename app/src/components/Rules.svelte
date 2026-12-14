@@ -13,11 +13,9 @@
   import { ui } from '../lib/ui.svelte';
   import { viewing } from '../lib/viewing.svelte';
   import type { Rule, RuleInput, RuleStatus, UserStatus } from '../lib/types';
-  import KeyIcon from './KeyIcon.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
   import PersonHeading from './PersonHeading.svelte';
   import RuleEditor from './RuleEditor.svelte';
-  import TargetPicker from './TargetPicker.svelte';
 
   // ルールの画面。見出しで選んだ人（自分、または承認済みの友達）のルールを出す。
   // 自分のルールは友達が決めたもの、友達のルールは自分が決められる
@@ -33,10 +31,6 @@
 
   /** 対象に選べるもの: 自分ならこのデバイスのアプリ、それに加えて、その人が使ったことのあるもの */
   const candidates = () => names.candidates(status, mine);
-
-  // 「監視を一時停止するアプリ」を選んでいるところ（友達だけが決められる）
-  let pausePicking = $state(false);
-  const setPause = (keys: string[]) => act(() => api.setPauseApps(userId, keys));
 
   function openEditor(rule: Rule | null) {
     editing = { rule, candidates: candidates() };
@@ -68,7 +62,6 @@
     void userId;
     untrack(() => {
       status = null;
-      pausePicking = false;
       void refresh();
     });
     const t = setInterval(refresh, 5000);
@@ -176,22 +169,6 @@
           </div>
         {/each}
 
-        {#if !mine || status.pause_apps.length > 0}
-          <h3 class="block-title">監視を一時停止するアプリ</h3>
-          <p class="muted small">決済アプリなど、Accessibility が有効だと使えないアプリ。開いている間だけ、監視を自動で止めます。</p>
-          {#each status.pause_apps as key (key)}
-            <div class="row pause-row">
-              <KeyIcon {key} size={28} />
-              <span class="grow">{names.label(key)}</span>
-              {#if !mine}
-                <IconButton label="{names.label(key)} を外す" icon={Trash2} onclick={() => setPause(status!.pause_apps.filter((k) => k !== key))} />
-              {/if}
-            </div>
-          {/each}
-          {#if !mine}
-            <div><Button icon={Plus} onclick={() => (pausePicking = true)}>アプリを追加</Button></div>
-          {/if}
-        {/if}
       {:else}
         <p class="empty">読み込み中…</p>
       {/if}
@@ -199,22 +176,7 @@
   </Page>
 {/if}
 
-{#if pausePicking && status}
-  <TargetPicker
-    appsOnly
-    title="監視を一時停止するアプリ"
-    candidates={candidates().filter((c) => c.key.startsWith('android:'))}
-    picked={(k) => (status?.pause_apps ?? []).includes(k)}
-    onpick={(k) => setPause([...(status?.pause_apps ?? []), k])}
-    onunpick={(k) => setPause((status?.pause_apps ?? []).filter((x) => x !== k))}
-    onclose={() => (pausePicking = false)}
-  />
-{/if}
-
 <style>
-  .pause-row {
-    min-height: 32px;
-  }
   .person {
     display: flex;
     flex-direction: column;

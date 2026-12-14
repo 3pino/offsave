@@ -124,7 +124,7 @@ export interface UserStatus {
   date: string;
   usage_today: UsageItem[];
   labels: KeyLabel[];
-  /** Accessibility を拒むアプリ（決済アプリなど）。前面にある間だけ、デバイスは Accessibility を外す。友達だけが決められる */
+  /** 監視を一時停止するアプリ（決済アプリなど）。前面にある間だけ、デバイスは Accessibility を外す。全員で同じ一覧で、誰でも変えられる */
   pause_apps: string[];
   /** 「今日の利用」で初めは隠すアプリ・サイト。全員で同じ一覧（古いサーバーでは無い） */
   hidden?: string[];

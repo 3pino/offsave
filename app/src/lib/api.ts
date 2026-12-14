@@ -87,9 +87,8 @@ export class Api {
   deleteRule = (id: string) => this.req<{ ok: boolean }>('DELETE', `/rules/${id}`);
   createOverride = (userId: string, date: string, rule_id: string | null) =>
     this.req<Override>('POST', `/users/${userId}/overrides`, { date, rule_id });
-  /** Accessibility を拒むアプリ（決済アプリなど）の一覧を置き換える。友達だけができる */
-  setPauseApps = (userId: string, keys: string[]) =>
-    this.req<string[]>('PUT', `/users/${userId}/pause-apps`, { keys });
+  /** 監視を一時停止するアプリ（決済アプリなど）を、足す・外す。一覧は全員で 1 つ。誰でも変えられ、全員に通知される。変えたあとの一覧を返す */
+  changePauseApps = (add: string[], remove: string[]) => this.req<string[]>('POST', '/pause-apps', { add, remove });
   /** 「今日の利用」で初めは隠すものを、足す（すでにあるものはそのまま）・外す。一覧は全員で 1 つ。変えたあとの一覧を返す */
   changeHidden = (add: string[], remove: string[]) => this.req<string[]>('POST', '/hidden', { add, remove });
   deleteOverride = (id: string) => this.req<{ ok: boolean }>('DELETE', `/overrides/${id}`);

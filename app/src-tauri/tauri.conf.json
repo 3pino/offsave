@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "offsave",
+        "title": "Offsave",
         "width": 1000,
         "height": 760,
         "minWidth": 360,

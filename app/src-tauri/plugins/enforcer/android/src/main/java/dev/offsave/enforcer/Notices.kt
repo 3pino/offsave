@@ -68,7 +68,7 @@ object Notices {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     nm.createNotificationChannel(
       NotificationChannel(CHANNEL_SERVICE, "動作中の表示", NotificationManager.IMPORTANCE_MIN).apply {
-        description = "offsave が動いていることを示します（消さないでください）"
+        description = "Offsave が動いていることを示します（消さないでください）"
         setShowBadge(false)
       },
     )
@@ -106,7 +106,7 @@ object Notices {
     ensureChannels(context)
     return NotificationCompat.Builder(context, CHANNEL_SERVICE)
       .setSmallIcon(context.applicationInfo.icon)
-      .setContentTitle("offsave")
+      .setContentTitle("Offsave")
       .setContentText("制限を見守っています")
       .setOngoing(true)
       .setPriority(NotificationCompat.PRIORITY_MIN)

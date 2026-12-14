@@ -144,7 +144,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
       .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, ComponentName(activity, AdminReceiver::class.java))
       .putExtra(
         DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-        "有効にすると、友達への通知なしに offsave をアンインストールできなくなります。",
+        "有効にすると、友達への通知なしに Offsave をアンインストールできなくなります。",
       )
     activity.startActivity(intent)
     invoke.resolve()

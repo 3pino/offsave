@@ -130,15 +130,15 @@
   });
 
   const items = $derived<NavBarItem[]>([
-    { id: 'home', label: 'ホーム', icon: House },
-    { id: 'rules', label: 'ルール', icon: ListChecks },
-    { id: 'events', label: '通知', icon: Bell, badge: ui.tab === 'events' ? null : events.unseen },
-    { id: 'settings', label: '設定', icon: Settings, alert: protection.incomplete ? '監視が不完全' : showUpdateBadge(updater.state) ? UPDATE_BADGE_LABEL : null },
+    { id: 'home', label: 'Home', icon: House },
+    { id: 'rules', label: 'Rules', icon: ListChecks },
+    { id: 'events', label: 'Alert', icon: Bell, badge: ui.tab === 'events' ? null : events.unseen },
+    { id: 'settings', label: 'Settings', icon: Settings, alert: protection.incomplete ? '監視が不完全' : showUpdateBadge(updater.state) ? UPDATE_BADGE_LABEL : null },
   ]);
 </script>
 
 {#if !isTauri()}
-  <p class="only-tauri">offsave は Tauri 版（Windows・Linux・Android）でだけ動きます。</p>
+  <p class="only-tauri">Offsave は Tauri 版（Windows・Linux・Android）でだけ動きます。</p>
 {:else if !session.saved}
   <Setup />
 {:else}

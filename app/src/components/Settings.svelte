@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import CirclePause from '@lucide/svelte/icons/circle-pause';
   import Eye from '@lucide/svelte/icons/eye';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import Smartphone from '@lucide/svelte/icons/smartphone';
@@ -25,6 +26,7 @@
   import ProtectionPanel from './ProtectionPanel.svelte';
   import SettingsDevices from './SettingsDevices.svelte';
   import SettingsHidden from './SettingsHidden.svelte';
+  import SettingsPauseApps from './SettingsPauseApps.svelte';
 
   let { updater }: { updater: Updater } = $props();
 
@@ -122,6 +124,8 @@
   <SettingsDevices onback={closeSub} onunlink={unlink} />
 {:else if ui.settingsSub === 'hidden'}
   <SettingsHidden onback={closeSub} />
+{:else if ui.settingsSub === 'pause'}
+  <SettingsPauseApps onback={closeSub} />
 {:else if ui.settingsSub === 'friends'}
   <Friends onback={closeSub} />
 {:else}
@@ -147,6 +151,7 @@
     </SettingRow>
     <SettingRow name="デバイス" icon={Smartphone} onclick={() => (ui.settingsSub = 'devices')} />
     <SettingRow name="非表示のアプリ" icon={Eye} onclick={() => (ui.settingsSub = 'hidden')} />
+    <SettingRow name="一時停止するアプリ" description="開いている間は、監視を止める" icon={CirclePause} onclick={() => (ui.settingsSub = 'pause')} />
   </Section>
 
   <Section title="日付と時間">
@@ -177,7 +182,7 @@
 
   <!-- バージョンは一番下。新しい版や、うまくいかなかったときだけ、その状態と操作を出す（「最新です」はトーストで知らせる） -->
   <Section title="アプリについて">
-    <UpdateSettings {updater} appName="offsave" notify={(text) => ui.toast(text)} />
+    <UpdateSettings {updater} appName="Offsave" notify={(text) => ui.toast(text)} />
   </Section>
 </Page>
 {/if}

@@ -100,7 +100,7 @@
           <Button variant="primary" onclick={() => request(p)}>申請</Button>
         </div>
       {:else}
-        <p class="empty">{q ? '見つかりません。相手が先に offsave を開いて接続している必要があります。' : '申請できる人はいません。相手が先に offsave を開いて接続している必要があります。'}</p>
+        <p class="empty">{q ? '見つかりません。相手が先に Offsave を開いて接続している必要があります。' : '申請できる人はいません。相手が先に Offsave を開いて接続している必要があります。'}</p>
       {/each}
     </section>
   </Page>
