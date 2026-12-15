@@ -1,12 +1,12 @@
 # 開発の手引き
 
-offsave の開発・リリースの手順です。利用・運用の説明は [README.md](README.md)、設計の決定事項は [docs/design/overview.md](docs/design/overview.md)にあります。
+Offsave の開発・リリースの手順です。利用・運用の説明は [README.md](README.md)、設計の決定事項は [docs/design/overview.md](docs/design/overview.md)にあります。
 
 ## 構成
 
 - `crates/core`: ルールの判定（猶予・一時解除・日付の境界）、利用区間の和集合、サーバーとの型。
 - サーバー: [3pino/pino-works-server](https://github.com/3pino/pino-works-server) の `crates/offsave`（axum + SQLite。REST と、デバイスの WebSocket（`/api/ws/device`））。サーバーは `crates/core` をタグで固定して読む。プロトコル（`crates/core/src/protocol.rs`）を変えたら、ここをリリースしてから、サーバーの `offsave-core` のタグを上げて、サーバーをリリースする。
-- `app`: Tauri + Svelte の画面。見た目は [@3pino/design-system](https://github.com/3pino/design-system)・[ui-kit-web](https://github.com/3pino/ui-kit-web)・[app-kit-web](https://github.com/3pino/app-kit-web)（disnans と同じ）。色相は 144（`app/src/app.css`）。アイコンはリポジトリ直下の `icon.svg` から `npm run icons`。
+- `app`: Tauri + Svelte の画面。見た目は [@3pino/design-system](https://github.com/3pino/design-system)・[ui-kit-web](https://github.com/3pino/ui-kit-web)・[app-kit-web](https://github.com/3pino/app-kit-web)（Disnans と同じ）。色相は 144（`app/src/app.css`）。アイコンはリポジトリ直下の `icon.svg` から `npm run icons`。
 - 戻る操作（Android の戻る・PC の Alt+←）: `ui.pushLayer` で、開いているサブ画面・ダイアログを積む。戻ると、新しいものから 1 つずつ閉じ、何も開いていなければ、ホーム以外のタブからホームへ戻り、ホームなら、アプリが裏に回る。サブ画面を作るときは、`$effect` の中で `ui.pushLayer` を呼び、返り値を返す（`Settings.svelte` を参照）。
 - Android のアプリ更新（APK を取ってインストーラーを開く）は、共通の [3pino/tauri-kit](https://github.com/3pino/tauri-kit) の `apk-updater`。取ってよいリポジトリは `app/src-tauri/tauri.conf.json` の `plugins.apk-updater.repo`。
 - `app/src-tauri/plugins/enforcer`: Android の強制（Kotlin）。`Engine.kt` は `crates/core` の判定の移植で、`crates/core/tests/vectors/engine.json` を両方で試験して一致を保つ。
@@ -22,7 +22,7 @@ Android ── WebSocket（60 秒ごとのハートビート）──▶ サー�
 ## テスト
 
 ```sh
-npx --yes -p github:3pino/works#v0.17.1 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、offsave 独自の語は scripts/typos.tsv に足す）
+npx --yes -p github:3pino/works#v0.17.1 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、Offsave 独自の語は scripts/typos.tsv に足す）
 cargo test --workspace && cargo clippy --workspace --all-targets   # 判定ロジック
 cd app && npm install && npm run check && npm test                 # 画面の型検査・試験
 cd app/src-tauri/gen/android && ./gradlew :tauri-plugin-enforcer:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest

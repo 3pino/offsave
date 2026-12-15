@@ -7,7 +7,7 @@
 - 友達があなたの制限（アプリ・サイトの使用時間、使えない時間帯）を決めます。
 - 友達には、使っているアプリ・見ているサイトとページのタイトル、制限の解除・監視の無効化が見えます。
 - 制限を破るには、理由を書いて、友達に通知が行く「一時解除」をするしかありません。
-- Tailscale の中だけで動きます。インターネットには公開しません。ログインは Tailscale のアカウントで自動です（[disnans](https://github.com/3pino/disnans) と同じ仕組み）。
+- Tailscale の中だけで動きます。インターネットには公開しません。ログインは Tailscale のアカウントで自動です（[Disnans](https://github.com/3pino/disnans) と同じ仕組み）。
 - 対応: Android。Windows / Linux は現在ダッシュボードのみです。
 
 ## 機能
@@ -59,7 +59,7 @@
 
 ### 決済アプリを使うとき
 
-PayPay など一部のアプリは、 offsave が Accessibility を使っていることを検知し動作しなくなります。offsave は、そのアプリを開いている間だけ、Accessibility を無効化することができます。対象のアプリは、「設定」の「一時停止するアプリ」で決めます。一覧はサーバーの全員で 1 つで、誰でも追加・削除できます。追加・削除すると、全員に通知されます。
+PayPay など一部のアプリは、 Offsave が Accessibility を使っていることを検知し動作しなくなります。Offsave は、そのアプリを開いている間だけ、Accessibility を無効化することができます。対象のアプリは、「設定」の「一時停止するアプリ」で決めます。一覧はサーバーの全員で 1 つで、誰でも追加・削除できます。追加・削除すると、全員に通知されます。
 
 - 「監視を一時停止するアプリ」を開いているとき、利用時間はカウントされます。
 - 「監視を一時停止するアプリ」を開いているとき、制限の表示（ブロック）はできません。
@@ -71,9 +71,9 @@ PayPay など一部のアプリは、 offsave が Accessibility を使ってい�
 
 ## サーバーを動かす（管理者）
 
-サーバーは [3pino Works Server](https://github.com/3pino/pino-works-server)（3pino のアプリの共通のサーバー）です。offsave はその `/offsave` の下にあります。動かし方・環境変数・自動更新は、そちらの README を見てください。offsave だけの設定は [offsave の部分の説明](https://github.com/3pino/pino-works-server/blob/master/crates/offsave/README.md)。
+サーバーは [3pino Works Server](https://github.com/3pino/pino-works-server)（3pino のアプリの共通のサーバー）です。Offsave はその `/offsave` の下にあります。動かし方・環境変数・自動更新は、そちらの README を見てください。Offsave だけの設定は [Offsave の部分の説明](https://github.com/3pino/pino-works-server/blob/master/crates/offsave/README.md)。
 
-- 友達を招待するには、Tailscale の管理画面でサーバー機を[ノード共有](https://tailscale.com/kb/1084/sharing)します（disnans と同じ）。**共有で入った人は、ACL で許可したポートにしか届きません。** サーバーのポート（8100）を許可してください（足さないと、友達の側は接続が止まったままになります）。
+- 友達を招待するには、Tailscale の管理画面でサーバー機を[ノード共有](https://tailscale.com/kb/1084/sharing)します（Disnans と同じ）。**共有で入った人は、ACL で許可したポートにしか届きません。** サーバーのポート（8100）を許可してください（足さないと、友達の側は接続が止まったままになります）。
 
 ```jsonc
 // Access Controls（login.tailscale.com/admin/acls）の "acls" に足す。"server" は hosts に書いたサーバー機の名前。
