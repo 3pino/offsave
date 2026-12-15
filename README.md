@@ -1,4 +1,4 @@
-# offsave
+# Offsave
 
 [![CI](https://github.com/3pino/offsave/actions/workflows/ci.yml/badge.svg)](https://github.com/3pino/offsave/actions/workflows/ci.yml)
 
