@@ -15,6 +15,7 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_enforcer::init())
         .plugin(tauri_plugin_apk_updater::init())
+        .plugin(tauri_plugin_shizuku::init())
         .plugin(tauri_plugin_pinohub::init());
 
     builder

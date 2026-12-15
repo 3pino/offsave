@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "android",
-  "description": "Android 版の強制サービスと、アプリの更新",
+  "description": "Android 版の強制サービスと、アプリの更新と、Android の設定の「直す」",
   "platforms": ["android"],
   "windows": ["main"],
-  "permissions": ["enforcer:default", "apk-updater:default"]
+  "permissions": ["enforcer:default", "apk-updater:default", "shizuku:default"]
 }
