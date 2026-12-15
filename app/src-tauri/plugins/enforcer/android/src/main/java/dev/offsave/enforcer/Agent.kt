@@ -136,7 +136,7 @@ class Agent private constructor(context: Context) {
 
   /** 前面が変わった。画面オフは null。 */
   fun onForeground(pkg: String?) {
-    // 決済アプリなどが前面に来たら、何より先に Accessibility を外す（アプリが確かめるより前に）
+    // 決済アプリなどが前面に来たら、何より先に Accessibility を外す（アプリが確認するより前に）
     pause.onForeground(pkg)
     tracker.onForeground(pkg?.let { "android:$it" }, now())
     guard?.watchBrowser(pkg?.takeIf { Browsers.supported(it) })

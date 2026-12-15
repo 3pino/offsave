@@ -73,7 +73,7 @@ pub fn keys_overlap(a: &str, b: &str) -> bool {
 }
 
 impl Rule {
-    /// 画面や通知に出す名前。名前が空なら、対象から作る（「YouTube」「YouTube ほか3件」）。
+    /// 画面や通知に出す名前。名前が空なら、対象から作る（「YouTube」「YouTube 他3件」）。
     /// TypeScript の `ruleDisplayName`（app/src/lib/limits.ts）と同じ。
     pub fn display_name(&self) -> String {
         let name = self.name.trim();
@@ -83,7 +83,7 @@ impl Rule {
         match self.targets.as_slice() {
             [] => "ルール".to_owned(),
             [t] => t.label.clone(),
-            [t, rest @ ..] => format!("{} ほか{}件", t.label, rest.len()),
+            [t, rest @ ..] => format!("{} 他{}件", t.label, rest.len()),
         }
     }
 
@@ -319,7 +319,7 @@ mod tests {
         r.targets.push(target("youtube.com", "domain:youtube.com"));
         r.targets.push(target("Twitch", "android:tv.twitch"));
         r.targets.push(target("Netflix", "android:com.netflix"));
-        assert_eq!(r.display_name(), "YouTube ほか3件");
+        assert_eq!(r.display_name(), "YouTube 他3件");
         r.name = "  動画  ".into();
         assert_eq!(r.display_name(), "動画");
     }

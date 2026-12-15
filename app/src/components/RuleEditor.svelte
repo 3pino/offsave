@@ -30,7 +30,7 @@
     initial?: Rule | null;
     /** 対象に選べるアプリ・サイト（ポップアップに出す） */
     candidates?: { key: string; label: string }[];
-    /** 同じ人のほかのルール（1 つのアプリ・サイトは 1 つのルールにしか入れられない） */
+    /** 同じ人の他のルール（1 つのアプリ・サイトは 1 つのルールにしか入れられない） */
     otherRules?: Rule[];
     /** 新しいルールのとき、あらかじめ対象に入れておくもの */
     presetTargets?: Target[];
@@ -64,7 +64,7 @@
 
   const has = (key: string) => targets.some((t) => t.keys.includes(key));
 
-  /** ほかのルールにすでに入っているなら、そのルールの名前 */
+  /** 他のルールにすでに入っているなら、そのルールの名前 */
   function blockedBy(key: string): string | null {
     const other = otherRules.find((r) => r.targets.some((t) => t.keys.some((k) => keysOverlap(k, key))));
     return other ? ruleDisplayName(other) : null;
@@ -115,7 +115,7 @@
     <label class="field">
       <span class="field-label">ルールの名前（任意）</span>
       <TextInput bind:value={name} placeholder="例: ゲーム" />
-      <span class="muted small">空欄なら、「YouTube」「YouTube ほか3件」のように、対象から名前を付けます。</span>
+      <span class="muted small">空欄なら、「YouTube」「YouTube 他3件」のように、対象から名前を付けます。</span>
     </label>
     {#if selfEdit}
       <p class="muted small">自分でできるのは、厳しくする変更だけです（名前の変更・対象や制限の追加・曜日の追加・1 日の合計時間の短縮・使えない時間帯の拡大）。緩める変更は友達に頼んでください。</p>

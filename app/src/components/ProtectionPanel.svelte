@@ -177,7 +177,7 @@
     <p class="muted small">adb を入れる</p>
     <code class="selectable adb-command">{INSTALL[os]}</code>
     <div><Button onclick={() => copy(INSTALL[os])}>コピー</Button></div>
-    <p class="muted small">権限を付ける（スマホが見えているかを確かめてから、付けます）</p>
+    <p class="muted small">権限を付ける（スマホが見えているかを確認してから、付けます）</p>
     <code class="selectable adb-command">{grantCommand}</code>
     <div><Button onclick={() => copy(grantCommand)}>コピー</Button></div>
   {/if}

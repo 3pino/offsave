@@ -224,7 +224,7 @@ pub struct Policy {
     pub last_unlock_end: Ms,
     /// 一時解除の長さ（分）。
     pub unlock_minutes: u32,
-    /// ほかのデバイスの、今日の利用区間（識別子ごとにまとめたもの）。
+    /// 他のデバイスの、今日の利用区間（識別子ごとにまとめたもの）。
     pub others: Vec<Segment>,
     /// Accessibility を拒むアプリ。前面にある間だけ、デバイスが Accessibility を外す。
     #[serde(default)]

@@ -57,7 +57,7 @@ pub struct Input {
     pub unlock_until: Ms,
     /// 直近の一時解除が終わった時刻（猶予のキーに使う）。無ければ 0。
     pub last_unlock_end: Ms,
-    /// 今日（論理日）の利用区間。ほかのデバイス分と、今のデバイスの続きの区間を含める。
+    /// 今日（論理日）の利用区間。他のデバイス分と、今のデバイスの続きの区間を含める。
     pub segments: Vec<Segment>,
     #[serde(default)]
     pub graces: HashMap<String, Ms>,

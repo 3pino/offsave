@@ -2,7 +2,7 @@ use tauri_kit::{platform::{PlatformInfo, DEFAULT_GLOBAL_NAME}, BuilderExt};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // 単一インスタンスは、ほかのプラグインより先に登録する（デスクトップだけ。共通部分は tauri-kit）
+    // 単一インスタンスは、他のプラグインより先に登録する（デスクトップだけ。共通部分は tauri-kit）
     let builder = tauri::Builder::default()
         .with_single_instance()
         .with_platform(DEFAULT_GLOBAL_NAME, &PlatformInfo::detect())

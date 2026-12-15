@@ -17,7 +17,7 @@ import android.util.Log
 
 /**
  * 「enabled_accessibility_services」（コロン区切りの `パッケージ/クラス`）の読み書き。
- * 外すのは offsave のサービスだけで、ほかのアプリの項目には触れない。
+ * 外すのは offsave のサービスだけで、他のアプリの項目には触れない。
  */
 object ServiceList {
   /** 項目が、このパッケージ・クラスのサービスか。クラスは `.Name`（短い形）のこともある。 */

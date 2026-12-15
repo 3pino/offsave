@@ -50,7 +50,7 @@ export function ruleMatches(rule: Pick<Rule, 'targets'>, key: string): boolean {
 export const keysOverlap = (a: string, b: string) => keyMatches(a, b) || keyMatches(b, a);
 
 /**
- * 画面に出すルールの名前。名前が空なら、対象から作る（「YouTube」「YouTube ほか3件」）。
+ * 画面に出すルールの名前。名前が空なら、対象から作る（「YouTube」「YouTube 他3件」）。
  * crates/core の `Rule::display_name` と同じ。
  */
 export function ruleDisplayName(rule: Pick<Rule, 'name' | 'targets'>): string {
@@ -58,7 +58,7 @@ export function ruleDisplayName(rule: Pick<Rule, 'name' | 'targets'>): string {
   if (name) return name;
   const [first, ...rest] = rule.targets;
   if (!first) return 'ルール';
-  return rest.length === 0 ? first.label : `${first.label} ほか${rest.length}件`;
+  return rest.length === 0 ? first.label : `${first.label} 他${rest.length}件`;
 }
 
 /** 論理日（曜日 `weekday`）に効く、1 日の合計の上限（秒）。いくつかあれば一番小さいもの。無ければ null */

@@ -41,7 +41,7 @@ class AppIconArgs {
 }
 
 /**
- * WebView（Svelte の画面）から、Android の強制の仕組みを操作する入口。
+ * WebView（Svelte の画面）から、Android の強制の仕組みを操作するインターフェース。
  * 命令の名前と権限は build.rs と permissions/default.toml に対応する。
  */
 @TauriPlugin

@@ -16,7 +16,7 @@ describe('ルールの名前', () => {
     expect(ruleDisplayName(rule('1', '', [['YouTube', 'android:com.youtube']]))).toBe('YouTube');
     expect(
       ruleDisplayName(rule('1', ' ', [['YouTube', 'android:a'], ['youtube.com', 'domain:youtube.com'], ['Twitch', 'android:b'], ['Netflix', 'android:c']])),
-    ).toBe('YouTube ほか3件');
+    ).toBe('YouTube 他3件');
     expect(ruleDisplayName(rule('1', '  動画 ', [['YouTube', 'android:a']]))).toBe('動画');
   });
 });

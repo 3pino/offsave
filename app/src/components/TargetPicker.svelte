@@ -26,7 +26,7 @@
     candidates: { key: string; label: string }[];
     /** すでに選ばれているか */
     picked: (key: string) => boolean;
-    /** ほかのルールにすでに入っていて選べないなら、そのルールの名前（1 つのアプリ・サイトは 1 つのルールにしか入れられない） */
+    /** 他のルールにすでに入っていて選べないなら、そのルールの名前（1 つのアプリ・サイトは 1 つのルールにしか入れられない） */
     blocked?: (key: string) => string | null;
     onpick: (key: string, label: string) => void;
     onunpick: (key: string) => void;
@@ -116,7 +116,7 @@
       {/if}
     {/each}
     {#if matched.length > LIMIT}
-      <p class="empty small">ほか {matched.length - LIMIT} 件。検索で絞り込んでください。</p>
+      <p class="empty small">他 {matched.length - LIMIT} 件。検索で絞り込んでください。</p>
     {/if}
   </div>
 

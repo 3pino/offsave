@@ -195,7 +195,7 @@ class Link(private val agent: Agent) {
         }
         "error" -> {
           val message = data.optString("message")
-          // 送ったものへのエラー（トークンが違う・別のユーザー）は、自分の WebSocket で確かめ直す
+          // 送ったものへのエラー（トークンが違う・別のユーザー）は、自分の WebSocket で確認し直す
           if (ref >= 0 && via == Via.PINOHUB) offPinohub(message) else lastError = message
         }
       }

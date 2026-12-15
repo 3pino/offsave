@@ -20,14 +20,14 @@ object OffsavePush {
   fun up(token: String, msg: JSONObject, ref: Long): JSONObject =
     JSONObject().put("token", token).put("msg", msg).put("ref", ref)
 
-  /** `up` への返事（`policy`・`error`）なら、その種類と `ref`（無ければ -1）。ほかは null。 */
+  /** `up` への返事（`policy`・`error`）なら、その種類と `ref`（無ければ -1）。他は null。 */
   fun reply(data: JSONObject): Pair<String, Long>? {
     val type = data.optString("type")
     if (type != "policy" && type != "error") return null
     return type to data.optLong("ref", -1)
   }
 
-  /** `{"type":"event","event":{…}}` の `event`（WebSocket の `ServerMsg::Event` と同じ形）。ほかの形は null。 */
+  /** `{"type":"event","event":{…}}` の `event`（WebSocket の `ServerMsg::Event` と同じ形）。他の形は null。 */
   fun event(data: JSONObject): JSONObject? {
     if (data.optString("type") != "event") return null
     val event = data.optJSONObject("event") ?: return null
