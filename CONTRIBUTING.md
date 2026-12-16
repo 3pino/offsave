@@ -23,7 +23,7 @@ Android ── WebSocket（60 秒ごとのハートビート）──▶ サー�
 
 ```sh
 git config core.hooksPath .githooks                  # 一度だけ。commit の前に check-typos --staged（誤字・画面の言葉）を動かす
-npx --yes -p github:3pino/works#v0.17.3 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、Offsave 独自の語は scripts/typos.tsv に足す）
+npx --yes -p github:3pino/works#v0.18.0 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、Offsave 独自の語は scripts/typos.tsv に足す）
 cargo test --workspace && cargo clippy --workspace --all-targets   # 判定ロジック
 cd app && npm install && npm run check && npm test                 # 画面の型検査・試験
 cd app/src-tauri/gen/android && ./gradlew :tauri-plugin-enforcer:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest
@@ -57,7 +57,7 @@ cd ../pino-works-server && PINO_DEV=1 PINO_DATA_DIR=/tmp/pino-dev cargo run -p p
 ## リリースの作り方
 
 ```sh
-npx --yes -p github:3pino/works#v0.17.3 release-version bump 0.3.0   # 版をそろえる（scripts/version-files.txt の全ファイルと Cargo.lock）
+npx --yes -p github:3pino/works#v0.18.0 release-version bump 0.3.0   # 版をそろえる（scripts/version-files.txt の全ファイルと Cargo.lock）
 git commit -am "v0.3.0" && git push
 git tag -a v0.3.0 -m "..." && git push origin v0.3.0   # Actions がビルドし、署名して、Release を公開する
 ```
