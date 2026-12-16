@@ -86,7 +86,7 @@
 
   async function save() {
     error = '';
-    if (limits.length === 0) return (error = '制限を 1 つ以上入れてください');
+    if (limits.length === 0) return (error = '制限を 1 つ以上追加してください');
     for (const l of limits) {
       const e = limitError(l);
       if (e) return (error = e);

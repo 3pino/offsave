@@ -89,7 +89,7 @@
         <KeyIcon {key} size={28} />
         <span class="pick-name">
           「{keyName(key)}」を追加
-          {#if by}<span class="muted small">ルール「{by}」に入っています</span>{/if}
+          {#if by}<span class="muted small">ルール「{by}」に含まれています</span>{/if}
         </span>
         {#if picked(key)}<Check size={18} />{:else if !by}<Plus size={18} />{/if}
       </button>
@@ -100,7 +100,7 @@
         <KeyIcon key={c.key} size={28} />
         <span class="pick-name">
           {c.label}
-          <span class="muted small">{by ? `ルール「${by}」に入っています` : c.key.startsWith('domain:') ? 'サイト' : keyName(c.key)}</span>
+          <span class="muted small">{by ? `ルール「${by}」に含まれています` : c.key.startsWith('domain:') ? 'サイト' : keyName(c.key)}</span>
         </span>
         {#if picked(c.key)}<Check size={18} />{:else if !by}<Plus size={18} />{/if}
       </button>
@@ -108,9 +108,9 @@
       {#if !showManual}
         <p class="empty">
           {#if appsOnly}
-            {q ? '見つかりません。パッケージ名（jp.ne.paypay.android.app など）をそのまま入れると追加できます。' : '候補がありません。'}
+            {q ? '見つかりません。パッケージ名（jp.ne.paypay.android.app など）をそのまま入力すると追加できます。' : '候補がありません。'}
           {:else}
-            {q ? '見つかりません。サイト名（youtube.com など）をそのまま入れると追加できます。' : '候補がありません。サイト名（youtube.com など）を入れてください。'}
+            {q ? '見つかりません。サイト名（youtube.com など）をそのまま入力すると追加できます。' : '候補がありません。サイト名（youtube.com など）を入力してください。'}
           {/if}
         </p>
       {/if}

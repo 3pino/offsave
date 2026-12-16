@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "dev.offsave.enforcer"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

@@ -63,7 +63,7 @@
       <div class="setting-row-control-slot"><Toggle bind:checked={usagePrefs.showHidden} label="非表示アプリを表示" /></div>
     {/snippet}
   </SettingRow>
-  <SettingRow name="カテゴリごとに表示" description="ルールに入っているものを、ルールごとにまとめます。">
+  <SettingRow name="カテゴリごとに表示" description="ルールに含まれているものを、ルールごとにまとめます。">
     {#snippet control()}
       <div class="setting-row-control-slot"><Toggle bind:checked={usagePrefs.byRule} label="カテゴリごとに表示" /></div>
     {/snippet}

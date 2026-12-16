@@ -59,7 +59,7 @@
     <h1 class="setup-title">Offsave</h1>
     <p class="muted">
       友達どうしで、お互いのスクリーンタイムを見守るアプリです。使うには、全員が合意していて、サーバーに Tailscale
-      でつながっている必要があります。
+      で接続している必要があります。
     </p>
 
     <div class="card">

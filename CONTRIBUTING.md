@@ -22,6 +22,7 @@ Android ── WebSocket（60 秒ごとのハートビート）──▶ サー�
 ## テスト
 
 ```sh
+git config core.hooksPath .githooks                  # 一度だけ。commit の前に check-typos --staged（誤字・画面の言葉）を動かす
 npx --yes -p github:3pino/works#v0.17.3 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、Offsave 独自の語は scripts/typos.tsv に足す）
 cargo test --workspace && cargo clippy --workspace --all-targets   # 判定ロジック
 cd app && npm install && npm run check && npm test                 # 画面の型検査・試験
@@ -37,7 +38,7 @@ Android（x86_64 のエミュレーター向けのデバッグ版）:
 
 ```sh
 cd app
-export ANDROID_HOME=$HOME/Android/Sdk NDK_HOME=$ANDROID_HOME/ndk/<版> JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
+export ANDROID_HOME=$HOME/Android/Sdk NDK_HOME=$ANDROID_HOME/ndk/<版> JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 npx tauri android build --debug --target x86_64 --apk       # 実機（arm64）は --target aarch64
 ```
 

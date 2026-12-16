@@ -85,7 +85,7 @@
 
   function saveBoundary() {
     const min = parseTime(boundary);
-    if (!settings || min === null || min >= 1440) return ui.toast('1 日の始まりは 00:00〜23:59 で入れてください', 'error');
+    if (!settings || min === null || min >= 1440) return ui.toast('1 日の始まりは 00:00〜23:59 で入力してください', 'error');
     void saveSettings({ ...settings, day_boundary_min: min });
   }
 
@@ -151,7 +151,7 @@
     </SettingRow>
     <SettingRow name="デバイス" icon={Smartphone} onclick={() => (ui.settingsSub = 'devices')} />
     <SettingRow name="非表示のアプリ" icon={Eye} onclick={() => (ui.settingsSub = 'hidden')} />
-    <SettingRow name="一時停止するアプリ" description="開いている間は、監視を止める" icon={CirclePause} onclick={() => (ui.settingsSub = 'pause')} />
+    <SettingRow name="一時停止するアプリ" description="開いている間は、監視を停止する" icon={CirclePause} onclick={() => (ui.settingsSub = 'pause')} />
   </Section>
 
   <Section title="日付と時間">
