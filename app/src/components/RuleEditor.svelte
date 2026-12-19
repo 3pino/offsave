@@ -13,6 +13,7 @@
   import KeyIcon from './KeyIcon.svelte';
   import LimitEditor from './LimitEditor.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
   import TargetPicker from './TargetPicker.svelte';
 
   // ルールの追加・編集。2 つの画面に分ける: ① 名前と対象 → ② 制限
@@ -61,6 +62,7 @@
     if (step !== 2) return;
     return ui.pushLayer(() => (step = 1));
   });
+  watchSubSlide(() => step, (s) => s);
 
   const has = (key: string) => targets.some((t) => t.keys.includes(key));
 

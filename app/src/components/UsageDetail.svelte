@@ -16,6 +16,7 @@
   import { usagePrefs } from '../lib/usagePrefs.svelte';
   import KeyIcon from './KeyIcon.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
   import RuleEditor from './RuleEditor.svelte';
   import UsagePages from './UsagePages.svelte';
   import UsageStats from './UsageStats.svelte';
@@ -70,6 +71,7 @@
     if (!editing) return;
     return ui.pushLayer(() => (editing = null));
   });
+  watchSubSlide(() => editing, (e) => (e ? 1 : 0));
 
   function openEditor() {
     editing = rule ? { rule, preset: [] } : { rule: null, preset: key ? [{ label: names.label(key), keys: [key] }] : [] };

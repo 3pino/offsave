@@ -23,6 +23,7 @@
   import AndroidSettings from './AndroidSettings.svelte';
   import Friends from './Friends.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
   import ProtectionPanel from './ProtectionPanel.svelte';
   import SettingsDevices from './SettingsDevices.svelte';
   import SettingsHidden from './SettingsHidden.svelte';
@@ -94,6 +95,7 @@
     if (!ui.settingsSub) return;
     return ui.pushLayer(() => (ui.settingsSub = null));
   });
+  watchSubSlide(() => ui.settingsSub, (s) => (s ? 1 : 0));
   const closeSub = () => (ui.settingsSub = null);
 
   async function unlink() {

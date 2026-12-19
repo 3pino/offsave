@@ -5,6 +5,7 @@
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Settings from '@lucide/svelte/icons/settings';
   import NavBar, { type NavBarItem } from '@3pino/ui-kit-web/NavBar.svelte';
+  import { watchTabSlide } from '@3pino/ui-kit-web/slide.svelte';
   import { isAndroid, isTauri } from '@3pino/app-kit-web/core/platform';
   import { startAppShell } from '@3pino/app-kit-web/shell';
   import ConfirmDialog from '@3pino/app-kit-web/shell/ConfirmDialog.svelte';
@@ -73,6 +74,14 @@
     { id: 'events', label: 'Alert', icon: Bell, badge: ui.tab === 'events' ? null : events.unseen },
     { id: 'settings', label: 'Settings', icon: Settings, alert: protection.incomplete ? '監視が不完全' : showUpdateBadge(updater.state) ? UPDATE_BADGE_LABEL : null },
   ]);
+
+  let mainEl = $state<HTMLElement>();
+  watchTabSlide({
+    host: () => mainEl,
+    tab: () => ui.tab,
+    order: () => items.map((i) => i.id),
+    vertical: () => !ui.isMobile,
+  });
 </script>
 
 {#if !isTauri()}
@@ -81,7 +90,7 @@
   <Setup />
 {:else}
   <div class="shell" class:shell-mobile={ui.isMobile}>
-    <main class="shell-main">
+    <main class="shell-main" bind:this={mainEl}>
       {#if ui.tab === 'home'}
         <Home />
       {:else if ui.tab === 'rules'}

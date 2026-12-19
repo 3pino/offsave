@@ -8,6 +8,7 @@
   import type { Friend, User } from '../lib/types';
   import FriendDetail from './FriendDetail.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
 
   // 友達の一覧・申請・承認（設定の中の画面）
   let { onback }: { onback: () => void } = $props();
@@ -24,6 +25,7 @@
     if (!open) return;
     return ui.pushLayer(() => (open = null));
   });
+  watchSubSlide(() => open, (f) => (f ? 1 : 0));
 
   async function refresh() {
     try {

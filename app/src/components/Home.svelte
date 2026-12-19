@@ -10,6 +10,7 @@
   import type { UsageTarget } from '../lib/usage';
   import { viewing } from '../lib/viewing.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
   import PersonHeading from './PersonHeading.svelte';
   import UsageDetail from './UsageDetail.svelte';
   import UsagePanel from './UsagePanel.svelte';
@@ -59,6 +60,7 @@
     if (!detail) return;
     return ui.pushLayer(() => (detail = null));
   });
+  watchSubSlide(() => detail, (d) => (d ? 1 : 0));
 </script>
 
 {#if detail && status}

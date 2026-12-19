@@ -14,6 +14,7 @@
   import { viewing } from '../lib/viewing.svelte';
   import type { Rule, RuleInput, RuleStatus, UserStatus } from '../lib/types';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
   import PersonHeading from './PersonHeading.svelte';
   import RuleEditor from './RuleEditor.svelte';
 
@@ -41,6 +42,7 @@
     if (!editing) return;
     return ui.pushLayer(() => (editing = null));
   });
+  watchSubSlide(() => editing, (e) => (e ? 1 : 0));
 
   async function refresh() {
     // 編集中は取り直さない（入力中の画面を重くしない）

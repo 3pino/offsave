@@ -2609,7 +2609,7 @@ dependencies = [
 
 [[package]]
 name = "offsave-app"
-version = "0.3.14"
+version = "0.3.15"
 dependencies = [
  "serde",
  "serde_json",
@@ -4059,7 +4059,7 @@ dependencies = [
 [[package]]
 name = "tauri-kit"
 version = "0.1.0"
-source = "git+https://github.com/3pino/tauri-kit?tag=v0.7.0#151d8f2bd82412f541d91e648ffdba49e7858092"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.8.0#cb4c0d6fc9ac6eec65293f62b4fae8e47cc87a02"
 dependencies = [
  "serde",
  "serde_json",
@@ -4067,6 +4067,7 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tauri-plugin-window-state",
 ]
 
 [[package]]
@@ -4102,7 +4103,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-apk-updater"
 version = "0.1.0"
-source = "git+https://github.com/3pino/tauri-kit?tag=v0.7.0#151d8f2bd82412f541d91e648ffdba49e7858092"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.8.0#cb4c0d6fc9ac6eec65293f62b4fae8e47cc87a02"
 dependencies = [
  "serde",
  "tauri",
@@ -4142,7 +4143,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-pinohub"
 version = "0.1.0"
-source = "git+https://github.com/3pino/tauri-kit?tag=v0.7.0#151d8f2bd82412f541d91e648ffdba49e7858092"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.8.0#cb4c0d6fc9ac6eec65293f62b4fae8e47cc87a02"
 dependencies = [
  "dirs 6.0.0",
  "serde",
@@ -4166,7 +4167,7 @@ dependencies = [
 [[package]]
 name = "tauri-plugin-shizuku"
 version = "0.1.0"
-source = "git+https://github.com/3pino/tauri-kit?tag=v0.7.0#151d8f2bd82412f541d91e648ffdba49e7858092"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.8.0#cb4c0d6fc9ac6eec65293f62b4fae8e47cc87a02"
 dependencies = [
  "tauri",
  "tauri-plugin",
@@ -4220,6 +4221,21 @@ dependencies = [
  "url",
  "windows-sys 0.61.2",
  "zip",
+]
+
+[[package]]
+name = "tauri-plugin-window-state"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d6815cab7b212f9cfe16a9d79d8d22f9e14159e4a9460f7dec1467167a008e3"
+dependencies = [
+ "bitflags 2.13.2",
+ "log",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
