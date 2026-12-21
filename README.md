@@ -85,7 +85,7 @@ PayPay など一部のアプリは、 Offsave が Accessibility を使ってい�
 
 ## 既知の限界
 
-検知も通知もできないもの（[設計メモ](docs/design/overview.md#7-既知の限界検知も通知もできないもの)）:
+検知も通知もできないもの（[設計メモ](development/design/overview.md#7-既知の限界検知も通知もできないもの)）:
 
 - Android: 別プロファイル（Work profile・Private Space・アプリのクローン）の中での利用内容。
 - 全 OS: 未登録のデバイスでの利用。
@@ -95,7 +95,7 @@ PayPay など一部のアプリは、 Offsave が Accessibility を使ってい�
 
 ## 開発
 
-開発・テスト・リリースの手順は [CONTRIBUTING.md](CONTRIBUTING.md)、設計の経緯と決定事項は [docs/design/overview.md](docs/design/overview.md) にあります。
+開発・テスト・リリースの手順は [CONTRIBUTING.md](CONTRIBUTING.md)、設計の経緯と決定事項は [development/design/overview.md](development/design/overview.md) にあります。
 
 ## ライセンス
 
