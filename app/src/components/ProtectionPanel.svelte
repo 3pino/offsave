@@ -9,34 +9,24 @@
   import { session } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
 
-  // このデバイスの監視（Android）。足りない設定は、1 つの「直す」で Shizuku を通して付ける（設定画面へは案内しない）
+  // このデバイスの監視（Android）。足りない設定は、1 つの「修正」で Shizuku を通して付ける（設定画面へは案内しない）
   const ns = $derived(protection.ns);
   const saved = $derived(session.saved!);
 
   const items = $derived<{ id: SettingId; name: string; description?: string }[]>(
     ns
       ? [
-          // 決済アプリなどのために一時停止している間は、Accessibility を確認しない（「直す」で戻さない）
+          // 決済アプリなどのために一時停止している間は、Accessibility を確認しない（「修正」で戻さない）
           ...(ns.paused
             ? []
             : [
-                {
-                  id: 'accessibility:dev.offsave.enforcer.GuardService' as SettingId,
-                  name: 'Accessibility（前面のアプリの検知と制限の表示）',
-                },
+                { id: 'accessibility:dev.offsave.enforcer.GuardService' as SettingId, name: 'Accessibility' },
               ]),
-          { id: 'device_admin:dev.offsave.enforcer.AdminReceiver', name: 'デバイス管理者（アンインストールの防止）' },
-          { id: 'battery', name: '電池の最適化から除外（連絡が途切れないように）' },
-          { id: 'notifications', name: '通知（友達の通知を受け取る）' },
-          {
-            id: 'secure_settings',
-            name: '設定の書き込みの権限（決済アプリなどのための一時停止）',
-            description:
-              ns.pauseApps > 0
-                ? '友達が決めたアプリ（決済アプリなど）を使うには、この権限が必要です。'
-                : 'PayPay など、Accessibility が有効だと使えないアプリを使うときに必要です。',
-          },
-          { id: 'usage_access', name: '使用状況へのアクセス（一時停止中に、前面のアプリを見る）' },
+          { id: 'device_admin:dev.offsave.enforcer.AdminReceiver', name: 'デバイス管理者' },
+          { id: 'battery', name: '電池の最適化から除外' },
+          { id: 'notifications', name: '通知' },
+          { id: 'secure_settings', name: '設定の書き込みの権限' },
+          { id: 'usage_access', name: '使用状況へのアクセス' },
         ]
       : [],
   );
