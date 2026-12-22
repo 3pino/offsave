@@ -85,7 +85,7 @@
 </script>
 
 {#if !isTauri()}
-  <p class="only-tauri">Offsave は Tauri 版（Windows・Linux・Android）でだけ動きます。</p>
+  <p class="only-tauri">Offsave は Tauri 版（Windows・Linux・Android）でのみ動きます。</p>
 {:else if !session.saved}
   <Setup />
 {:else}

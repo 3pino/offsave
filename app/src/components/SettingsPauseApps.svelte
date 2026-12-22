@@ -38,7 +38,7 @@
 
 <Page title="一時停止するアプリ" {onback}>
   <section class="pause-block">
-    <p class="muted small">決済アプリなど、Accessibility が有効だと使えないアプリ。開いている間だけ、監視を自動で止めます。一覧は全員で同じで、足したり外したりすると、全員に通知されます。</p>
+    <p class="muted small">決済アプリなど、Accessibility が有効だと使えないアプリ。開いている間のみ、監視を自動で止めます。一覧は全員で同じで、足したり外したりすると、全員に通知されます。</p>
     {#each status ? pauseApps.keys : [] as key (key)}
       <div class="row pause-row">
         <KeyIcon {key} size={28} />

@@ -178,7 +178,7 @@
           {#each WEEK_LABELS as w, i (i)}<option value={i}>{w}曜日</option>{/each}
         </select>
       </label>
-      <p class="muted small">タイムゾーンと 1 日の始まりの変更は、友達に通知されます。週の始まりは、週の合計と棒グラフの表示だけに使います。</p>
+      <p class="muted small">タイムゾーンと 1 日の始まりの変更は、友達に通知されます。週の始まりは、週の合計と棒グラフの表示にのみ使います。</p>
     {/if}
   </Section>
 
