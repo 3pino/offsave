@@ -188,7 +188,7 @@ impl Rule {
     /// 1 日の合計時間の短縮、使えない時間帯の拡大。無効のルールを有効にするのも厳しくする変更。
     pub fn check_not_looser_than(&self, old: &Rule) -> Result<(), String> {
         if old.enabled && !self.enabled {
-            return Err("ルールを無効にするのは、友達だけができます".into());
+            return Err("ルールを無効にできるのは友達のみです".into());
         }
         // 対象は、減らせない（同じ対象は、識別子を減らさない限り名前の変更も可）
         for t in &old.targets {
@@ -197,7 +197,7 @@ impl Rule {
                 .iter()
                 .all(|k| self.targets.iter().any(|n| n.keys.iter().any(|nk| nk == k)));
             if !kept {
-                return Err("対象を減らすのは、友達だけができます".into());
+                return Err("対象を減らせるのは友達のみです".into());
             }
         }
         // 元の制限を、それぞれ別々の「同じか厳しい制限」が引き継いでいること
@@ -218,7 +218,7 @@ impl Rule {
         for i in 0..old.limits.len() {
             let mut seen = vec![false; self.limits.len()];
             if !assign(i, &old.limits, &self.limits, &mut taken, &mut seen) {
-                return Err("制限を緩める変更は、友達だけができます（時間の延長・曜日や時間帯の縮小・制限の削除）".into());
+                return Err("制限を緩められるのは友達のみです（時間の延長・曜日や時間帯の縮小・制限の削除）".into());
             }
         }
         Ok(())
