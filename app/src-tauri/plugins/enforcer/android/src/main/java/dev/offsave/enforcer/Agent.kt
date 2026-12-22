@@ -31,7 +31,7 @@ class Agent private constructor(context: Context) {
 
     /**
      * URL を読めないブラウザを使ったときに、友達へ通知するか。表（`Browsers`）に載っているかだけで決める方式をやめて、一旦とめている。
-     * 再開するときは true にする（どう直すかは development/design/overview.md の「一旦とめた」の項目）。サーバー・画面はそのまま残してある。
+     * 再開するときは true にする（止めた理由は development/design/overview.md の「一旦とめた」の項目）。サーバー・画面はそのまま残してある。
      */
     const val REPORT_UNSUPPORTED_BROWSERS = false
   }

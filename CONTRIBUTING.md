@@ -1,14 +1,16 @@
 # 開発の手引き
 
+最終更新: v0.3.18
+
 Offsave の開発・リリースの手順です。利用・運用の説明は [README.md](README.md)、設計の決定事項は [development/design/overview.md](development/design/overview.md)にあります。
 
 ## 構成
 
 - `crates/core`: ルールの判定（猶予・一時解除・日付の境界）、利用区間の和集合、サーバーとの型。
-- サーバー: [3pino/pino-works-server](https://github.com/3pino/pino-works-server) の `crates/offsave`（axum + SQLite。REST と、デバイスの WebSocket（`/api/ws/device`））。サーバーは `crates/core` をタグで固定して読む。プロトコル（`crates/core/src/protocol.rs`）を変えたら、ここをリリースしてから、サーバーの `offsave-core` のタグを上げて、サーバーをリリースする。
+- サーバー: [3pino/pino-works-server](https://github.com/3pino/pino-works-server) の `crates/offsave`（axum + SQLite。REST と、デバイスの WebSocket（`/api/ws/device`）・Pinohub の `up`）。サーバーは `crates/core` をタグで固定して読む。プロトコル（`crates/core/src/protocol.rs`）を変えたら、ここをリリースしてから、サーバーの `offsave-core` のタグを上げて、サーバーをリリースする。
 - `app`: Tauri + Svelte の画面。見た目は [@3pino/design-system](https://github.com/3pino/design-system)・[ui-kit-web](https://github.com/3pino/ui-kit-web)・[app-kit-web](https://github.com/3pino/app-kit-web)（Disnans と同じ）。色相は 144（`app/src/app.css`）。アイコンはリポジトリ直下の `icon.svg` から `npm run icons`。
 - 戻る操作（Android の戻る・PC の Alt+←）: `ui.pushLayer` で、開いているサブ画面・ダイアログを積む。戻ると、新しいものから 1 つずつ閉じ、何も開いていなければ、ホーム以外のタブからホームへ戻り、ホームなら、アプリが裏に回る。サブ画面を作るときは、`$effect` の中で `ui.pushLayer` を呼び、返り値を返す（`Settings.svelte` を参照）。
-- Android のアプリ更新（APK を取ってインストーラーを開く）は、共通の [3pino/tauri-kit](https://github.com/3pino/tauri-kit) の `apk-updater`。取ってよいリポジトリは `app/src-tauri/tauri.conf.json` の `plugins.apk-updater.repo`。
+- Android のアプリ更新（APK を取ってインストーラーを開く）は、共通の [3pino/tauri-kit](https://github.com/3pino/tauri-kit) の `apk-updater`。取ってよいリポジトリは `app/src-tauri/tauri.conf.json` の `plugins.apk-updater.repo`。権限の確認と付与（`shizuku`）・Pinohub との連携（`pinohub`）も tauri-kit のプラグイン。
 - `app/src-tauri/plugins/enforcer`: Android の強制（Kotlin）。`Engine.kt` は `crates/core` の判定の移植で、`crates/core/tests/vectors/engine.json` を両方で試験して一致を保つ。
 
 仕組み:
@@ -19,7 +21,11 @@ Android ── WebSocket（60 秒ごとのハートビート）──▶ サー�
    └─ 制限に達したら、全画面で知らせる → 猶予 1 分 → ブロック   └─ ハートビートが途絶えたら友達に通知
 ```
 
+Pinohub が同じサーバーにつながっている間は、自分の WebSocket の代わりに Pinohub を経由する（`Link.kt`）。
+
 ## テスト
+
+CI（`.github/workflows/ci.yml`）は、次に加えて `check-docs`・`check-pins`・`check-app offsave`・`release-version check` と、Android・デスクトップのビルドを確認する。
 
 ```sh
 git config core.hooksPath .githooks                  # 一度だけ。commit の前に check-typos --staged（誤字・画面の言葉）を動かす
@@ -51,15 +57,15 @@ cd ../pino-works-server && PINO_DEV=1 PINO_DATA_DIR=/tmp/pino-dev cargo run -p p
 ## 更新の仕組み
 
 - **Android**: アプリの「設定」の一番下の「バージョン」が、GitHub の最新リリースを見て、APK を取ってインストーラーを開く。新しい版があると、トーストと「設定」の点で知らせる。APK はリリースの鍵で署名してあり、Android のインストーラーが「入っているアプリと同じ鍵」でないと入れない（ダウンロード元もこのリポジトリのリリースに限る）。
-- **Windows / Linux（デスクトップ）**: Tauri のアップデーター。`latest.json` を見て、署名（minisign）を確かめてから入れる。公開鍵はアプリに入っている。
+- **Windows / Linux（デスクトップ）**: Tauri のアップデーター。`latest.json` を見て、署名（minisign）を確認してから入れる。公開鍵はアプリに入っている。
 - **サーバー**: pino-works-server の自動更新（そちらの README）。
 
 ## リリースの作り方
 
 ```sh
-npx --yes -p github:3pino/works#v0.21.0 release-version bump 0.3.0   # 版をそろえる（scripts/version-files.txt の全ファイルと Cargo.lock）
-git commit -am "v0.3.0" && git push
-git tag -a v0.3.0 -m "..." && git push origin v0.3.0   # Actions がビルドし、署名して、Release を公開する
+npx --yes -p github:3pino/works#v0.21.0 release-version bump X.Y.Z   # 版をそろえる（scripts/version-files.txt の全ファイルと Cargo.lock）
+git commit -am "vX.Y.Z" && git push
+git tag -a vX.Y.Z -m "..." && git push origin vX.Y.Z   # Actions がビルドし、署名して、Release を公開する
 ```
 
 署名の鍵（手元の `~/.config/offsave-keys/`、GitHub の Secrets にも同じもの）:
