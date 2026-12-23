@@ -29,12 +29,14 @@ CI（`.github/workflows/ci.yml`）は、次に加えて `check-docs`・`check-pi
 
 ```sh
 git config core.hooksPath .githooks                  # 一度だけ。commit の前に check-typos --staged（誤字・画面の言葉）を動かす
-npx --yes -p github:3pino/works#v0.21.0 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、Offsave 独自の語は scripts/typos.tsv に足す）
+npx --yes -p github:3pino/works#v0.22.0 check-typos   # 誤字・文言の決まり（誤字を直したら 3pino/works の scripts/typos.tsv に、Offsave 独自の語は scripts/typos.tsv に足す）
 cargo test --workspace && cargo clippy --workspace --all-targets   # 判定ロジック
 cd app && npm install && npm run check && npm test                 # 画面の型検査・試験
 cd app/src-tauri/gen/android && ./gradlew :tauri-plugin-enforcer:testDebugUnitTest :tauri-plugin-apk-updater:testDebugUnitTest
                                              # Android の判定・追跡（Rust と共通の試験データ）
 ```
+
+push の前には、`.githooks/pre-push` が CI の検査のうちコンパイルの要らないものを動かします。
 
 判定ロジック（`crates/core/src/engine.rs`）を変えたら、Kotlin の `Engine.kt` も同じに直し、`engine.json` に試験を足します。
 
@@ -63,7 +65,7 @@ cd ../pino-works-server && PINO_DEV=1 PINO_DATA_DIR=/tmp/pino-dev cargo run -p p
 ## リリースの作り方
 
 ```sh
-npx --yes -p github:3pino/works#v0.21.0 release-version bump X.Y.Z   # 版をそろえる（scripts/version-files.txt の全ファイルと Cargo.lock）
+npx --yes -p github:3pino/works#v0.22.0 release-version bump X.Y.Z   # 版をそろえる（scripts/version-files.txt の全ファイルと Cargo.lock）
 git commit -am "vX.Y.Z" && git push
 git tag -a vX.Y.Z -m "..." && git push origin vX.Y.Z   # Actions がビルドし、署名して、Release を公開する
 ```

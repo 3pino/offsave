@@ -20,11 +20,11 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - run: npx --yes -p github:3pino/works#v0.21.0 check-docs
-      - run: npx --yes -p github:3pino/works#v0.21.0 check-typos
-      - run: npx --yes -p github:3pino/works#v0.21.0 check-pins
-      - run: npx --yes -p github:3pino/works#v0.21.0 check-app offsave
-      - run: npx --yes -p github:3pino/works#v0.21.0 release-version check
+      - run: npx --yes -p github:3pino/works#v0.22.0 check-docs
+      - run: npx --yes -p github:3pino/works#v0.22.0 check-typos
+      - run: npx --yes -p github:3pino/works#v0.22.0 check-pins
+      - run: npx --yes -p github:3pino/works#v0.22.0 check-app offsave
+      - run: npx --yes -p github:3pino/works#v0.22.0 release-version check
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      - uses: 3pino/works/.github/actions/tauri-build@v0.21.0
+      - uses: 3pino/works/.github/actions/tauri-build@v0.22.0
         with:
           job: android-debug
           app: offsave
@@ -66,7 +66,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - uses: 3pino/works/.github/actions/tauri-build@v0.21.0
+      - uses: 3pino/works/.github/actions/tauri-build@v0.22.0
         with:
           job: desktop-check
           app: offsave
