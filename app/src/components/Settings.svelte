@@ -109,7 +109,7 @@
     try {
       if (saved.deviceId) await api.removeDevice(saved.deviceId);
       if (isAndroid) await native.clear();
-      session.clear();
+      await session.clear();
     } catch (e) {
       ui.toast(errorText(e), 'error');
     }

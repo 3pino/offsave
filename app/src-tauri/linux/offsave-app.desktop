@@ -1,0 +1,12 @@
+[Desktop Entry]
+# KDE (Wayland) resolves the window icon from the .desktop file matching the window app_id (binary name offsave-app).
+# Tauri generates offsave.desktop with a different name, so add a hidden matching entry.
+Categories=Utility;
+Comment=offsave client
+Exec=offsave-app
+StartupWMClass=offsave-app
+Icon=offsave-app
+Name=offsave
+NoDisplay=true
+Terminal=false
+Type=Application

@@ -1,7 +1,13 @@
+import {
+  importLegacyConfigOnce,
+  type LegacyValuePort,
+} from '@3pino/app-kit-web/core/configFile';
 import { getItem, setItem } from '@3pino/app-kit-web/core/storage';
 import { Api } from './api';
+import { errorText } from './errors';
+import { tauriStorageBackend, type StorageBackend } from './storageBackend';
 
-/** このデバイスの接続情報（登録済みなら入っている）。localStorage に保存する。 */
+/** Connection and device credentials for this device (persisted in `secrets/session.json`). */
 export interface Saved {
   serverUrl: string;
   devUser: string | null;
@@ -12,32 +18,137 @@ export interface Saved {
   deviceName: string;
 }
 
-const KEY = 'offsave.session';
+export const SESSION_LEGACY_KEY = 'offsave.session';
+export const SESSION_MARKER_KEY = `${SESSION_LEGACY_KEY}.__migrated`;
 
-function load(): Saved | null {
+const defaultLegacy: LegacyValuePort = {
+  get: (key) => getItem(key),
+  set: (key, value) => setItem(key, value),
+};
+
+export function parseSaved(raw: string): Saved | undefined {
   try {
-    const v = getItem(KEY);
-    return v ? (JSON.parse(v) as Saved) : null;
+    const p = JSON.parse(raw) as Partial<Saved> | null;
+    if (!p || typeof p !== 'object') return undefined;
+    if (
+      typeof p.serverUrl !== 'string' ||
+      typeof p.deviceId !== 'string' ||
+      typeof p.token !== 'string' ||
+      typeof p.userId !== 'string' ||
+      typeof p.userName !== 'string' ||
+      typeof p.deviceName !== 'string'
+    ) {
+      return undefined;
+    }
+    const devUser = typeof p.devUser === 'string' ? p.devUser : null;
+    return {
+      serverUrl: p.serverUrl,
+      devUser,
+      deviceId: p.deviceId,
+      token: p.token,
+      userId: p.userId,
+      userName: p.userName,
+      deviceName: p.deviceName,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+export interface SessionDeps {
+  backend: Pick<StorageBackend, 'readSession' | 'writeSession' | 'clearSession'>;
+  legacy: LegacyValuePort;
+}
+
+function defaultDeps(): SessionDeps {
+  return { backend: tauriStorageBackend, legacy: defaultLegacy };
+}
+
+function loadLegacy(legacy: LegacyValuePort): Saved | null {
+  try {
+    const raw = legacy.get(SESSION_LEGACY_KEY);
+    return raw ? (parseSaved(raw) ?? null) : null;
   } catch {
     return null;
   }
 }
 
-class Session {
-  saved = $state<Saved | null>(load());
+export class Session {
+  saved = $state<Saved | null>(null);
+  ready = $state(false);
+  error = $state('');
+  private deps: SessionDeps;
+
+  constructor(deps: SessionDeps = defaultDeps()) {
+    this.deps = deps;
+  }
 
   get api(): Api | null {
     return this.saved ? new Api(this.saved.serverUrl, this.saved.devUser) : null;
   }
 
-  save(s: Saved) {
-    setItem(KEY, JSON.stringify(s));
-    this.saved = s;
+  /**
+   * Loads the session from `secrets/session.json`, importing once from `localStorage` if needed.
+   * On any migration or read failure, keeps using the legacy `localStorage` session so updates
+   * never log the user out.
+   */
+  async hydrate(): Promise<void> {
+    try {
+      const result = await importLegacyConfigOnce<Saved>({
+        legacyKey: SESSION_LEGACY_KEY,
+        markerKey: SESSION_MARKER_KEY,
+        keepLegacy: true,
+        legacy: this.deps.legacy,
+        parse: parseSaved,
+        read: async () => {
+          const existing = await this.deps.backend.readSession();
+          return existing ? { kind: 'value', value: existing } : { kind: 'absent' };
+        },
+        write: (value) => this.deps.backend.writeSession(value),
+      });
+      if (result.status === 'imported' || result.status === 'kept-file') {
+        this.saved = result.value;
+      } else {
+        this.saved = null;
+      }
+      this.error = '';
+    } catch (e) {
+      // Fall back to legacy localStorage so a migration failure never logs the user out.
+      this.saved = loadLegacy(this.deps.legacy);
+      this.error = errorText(e);
+    } finally {
+      this.ready = true;
+    }
   }
 
-  clear() {
-    setItem(KEY, null);
+  async save(s: Saved): Promise<void> {
+    await this.deps.backend.writeSession(s);
+    try {
+      this.deps.legacy.set(SESSION_MARKER_KEY, '1');
+    } catch {
+      // File write succeeded; marker failure must not fail saving the session.
+    }
+    this.saved = s;
+    this.error = '';
+    this.ready = true;
+  }
+
+  /** Clears session from memory, `localStorage`, `secrets/session.json`, and migration backups. */
+  async clear(): Promise<void> {
+    try {
+      this.deps.legacy.set(SESSION_LEGACY_KEY, null);
+    } catch {
+      // Still attempt to clear the secret file on disk.
+    }
+    try {
+      this.deps.legacy.set(SESSION_MARKER_KEY, '1');
+    } catch {
+      // Ignore marker persistence errors on logout.
+    }
     this.saved = null;
+    this.ready = true;
+    await this.deps.backend.clearSession();
+    this.error = '';
   }
 }
 

@@ -37,7 +37,14 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/applications/offsave-app.desktop": "linux/offsave-app.desktop"
+        }
+      }
+    }
   },
   "plugins": {
     "apk-updater": {

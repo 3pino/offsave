@@ -21,14 +21,31 @@
   import { native } from './lib/native';
   import { protection } from './lib/protection.svelte';
   import { session } from './lib/session.svelte';
-  import { moveLegacyServer } from './lib/serverMove';
+  import { hydrateServerMoveState, moveLegacyServer } from './lib/serverMove';
   import { ui, type Tab } from './lib/ui.svelte';
   import { updater } from './lib/updater.svelte';
+  import { usagePrefs } from './lib/usagePrefs.svelte';
 
   onMount(() => {
-    // 前の形の接続先（:8090）なら、移転先（:8100/offsave）へ書き換える（つながったときだけ）
-    void moveLegacyServer();
+    const onPageHide = () => {
+      void usagePrefs.flush();
+    };
+    window.addEventListener('pagehide', onPageHide);
+    if (isTauri()) {
+      void (async () => {
+        await session.hydrate();
+        if (session.error) ui.toast('保存場所へ移行できませんでした', 'error');
+        await Promise.all([usagePrefs.hydrate(), events.hydrate(), hydrateServerMoveState()]);
+        // Move legacy server address (:8090) to (:8100/offsave) once session is hydrated.
+        await moveLegacyServer();
+      })();
+    }
     void names.load();
+    return () => {
+      window.removeEventListener('pagehide', onPageHide);
+      void usagePrefs.flush();
+      usagePrefs.stop();
+    };
   });
 
   // 画面の高さ・拡大の止め・右クリックのメニュー・更新の確認・外部リンク・開発者ツール（Ctrl+Shift+I・F12）・
@@ -86,6 +103,8 @@
 
 {#if !isTauri()}
   <p class="only-tauri">Offsave は Tauri 版（Windows・Linux・Android）でのみ動きます。</p>
+{:else if !session.ready}
+  <!-- Wait briefly for session hydration so logged-in users do not flash the setup screen. -->
 {:else if !session.saved}
   <Setup />
 {:else}

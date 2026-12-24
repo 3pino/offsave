@@ -1,21 +1,85 @@
+import {
+  importLegacyConfigOnce,
+  type LegacyValuePort,
+} from '@3pino/app-kit-web/core/configFile';
 import { getItem, setItem } from '@3pino/app-kit-web/core/storage';
 import { session } from './session.svelte';
+import { tauriStorageBackend, type StorageBackend } from './storageBackend';
 import type { OffsaveEvent } from './types';
 
-const SEEN_KEY = 'offsave.eventsSeenAt';
+export const SEEN_LEGACY_KEY = 'offsave.eventsSeenAt';
+export const SEEN_MARKER_KEY = `${SEEN_LEGACY_KEY}.__migrated`;
 
-/** 通知（友達と自分のイベント）。ナビゲーションの点（新しいものがある）のために、画面を開いていなくても取り直す。 */
-class Events {
+const defaultLegacy: LegacyValuePort = {
+  get: (key) => getItem(key),
+  set: (key, value) => setItem(key, value),
+};
+
+function parseTimestamp(raw: string): number | undefined {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+}
+
+export interface EventsDeps {
+  backend: Pick<StorageBackend, 'readLocalState' | 'updateLocalState'>;
+  legacy: LegacyValuePort;
+}
+
+function defaultDeps(): EventsDeps {
+  return { backend: tauriStorageBackend, legacy: defaultLegacy };
+}
+
+/** Friend and own events. Polled even while the Alert tab is closed to show the unseen badge. */
+export class Events {
   items = $state<OffsaveEvent[]>([]);
   error = $state('');
-  /** 通知の画面を最後に見た時刻 */
-  private seenAt = $state(Number(getItem(SEEN_KEY) ?? 0));
+  /** Timestamp of the last time the Alert screen was opened */
+  private seenAt = $state(0);
   private timer: ReturnType<typeof setInterval> | null = null;
+  private deps: EventsDeps;
 
-  /** 自分以外の、まだ見ていない通知の数 */
+  constructor(deps: EventsDeps = defaultDeps()) {
+    this.deps = deps;
+  }
+
+  /** Number of unseen events created by other users */
   get unseen(): number {
     const me = session.saved?.userId;
     return this.items.filter((e) => e.at > this.seenAt && e.user.id !== me).length;
+  }
+
+  async hydrate(): Promise<void> {
+    try {
+      const result = await importLegacyConfigOnce<number>({
+        legacyKey: SEEN_LEGACY_KEY,
+        markerKey: SEEN_MARKER_KEY,
+        keepLegacy: true,
+        legacy: this.deps.legacy,
+        parse: parseTimestamp,
+        read: async () => {
+          const state = await this.deps.backend.readLocalState();
+          const v = state?.eventsSeenAt;
+          if (typeof v === 'number' && Number.isFinite(v)) {
+            return { kind: 'value', value: v };
+          }
+          return { kind: 'absent' };
+        },
+        write: async (value) => {
+          await this.deps.backend.updateLocalState({ eventsSeenAt: value });
+        },
+      });
+      if (result.status === 'imported' || result.status === 'kept-file') {
+        this.seenAt = result.value;
+      }
+    } catch {
+      try {
+        const raw = this.deps.legacy.get(SEEN_LEGACY_KEY);
+        const parsed = raw ? parseTimestamp(raw) : undefined;
+        if (parsed !== undefined) this.seenAt = parsed;
+      } catch {
+        /* ignore storage read failure */
+      }
+    }
   }
 
   async refresh() {
@@ -32,7 +96,9 @@ class Events {
   markSeen() {
     const latest = this.items[0]?.at ?? Date.now();
     this.seenAt = Math.max(this.seenAt, latest);
-    setItem(SEEN_KEY, String(this.seenAt));
+    void this.deps.backend.updateLocalState({ eventsSeenAt: this.seenAt }).catch((e) => {
+      console.warn('[events] failed to persist eventsSeenAt', e);
+    });
   }
 
   start() {
