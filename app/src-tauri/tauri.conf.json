@@ -28,7 +28,6 @@
     "category": "Utility",
     "targets": [
       "deb",
-      "appimage",
       "nsis"
     ],
     "icon": [
