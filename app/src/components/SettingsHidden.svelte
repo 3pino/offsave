@@ -48,7 +48,7 @@
       <div class="row hidden-row">
         <KeyIcon {key} size={28} />
         <div class="grow hidden-name">{names.label(key)}</div>
-        <button type="button" class="hidden-x" aria-label="{names.label(key)} を出すようにする" onclick={() => change([], [key])}><X size={16} /></button>
+        <button type="button" class="hidden-x" aria-label="{names.label(key)} を表示" onclick={() => change([], [key])}><X size={16} /></button>
       </div>
     {:else}
       <p class="empty">まだありません。</p>

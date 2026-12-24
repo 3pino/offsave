@@ -33,7 +33,7 @@
   async function removeDevice(d: DeviceInfo) {
     const ok = await ui.confirm({
       title: 'デバイスを削除しますか？',
-      body: `${friend.user.display_name} さんの「${d.name}」を、見守りの対象から外します（利用の記録は残ります）。本人に通知されます。このデバイスは、最後に受け取ったルールで制限を続けますが、新しいルールは届きません。`,
+      body: `${friend.user.display_name} さんの「${d.name}」を、見守りの対象から外します（利用の記録は残ります）。本人に通知されます。このデバイスは、最後に受け取ったルールで制限を続けますが、以後のルールの変更は反映されません。`,
       okLabel: '削除する',
       danger: true,
     });

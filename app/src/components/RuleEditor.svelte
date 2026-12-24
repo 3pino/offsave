@@ -82,7 +82,7 @@
 
   function next() {
     error = '';
-    if (targets.length === 0) return (error = '対象のアプリかサイトを 1 つ以上選んでください');
+    if (targets.length === 0) return (error = '対象のアプリかサイトを 1 つ以上選択してください');
     step = 2;
   }
 

@@ -244,7 +244,7 @@ class Link(private val agent: Agent) {
     val ws = when {
       lower.startsWith("https://") -> "wss://" + base.substring(8)
       lower.startsWith("http://") -> "ws://" + base.substring(7)
-      else -> throw IllegalArgumentException("サーバーの URL は http:// か https:// で始めてください")
+      else -> throw IllegalArgumentException("サーバーの URL の先頭は http:// か https:// にしてください")
     }
     return ws.trimEnd('/') + "/api/ws/device"
   }

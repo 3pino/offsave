@@ -126,7 +126,7 @@ impl Rule {
                     end_min,
                 } => {
                     if days == 0 || days > ALL_DAYS {
-                        return Err("曜日を 1 つ以上選んでください".into());
+                        return Err("曜日を 1 つ以上選択してください".into());
                     }
                     if start_min >= 1440 || end_min == 0 || end_min > 1440 || start_min == end_min {
                         return Err("時間帯が不正です".into());
@@ -134,7 +134,7 @@ impl Rule {
                 }
                 Limit::DailyTotal { days, seconds } => {
                     if days == 0 || days > ALL_DAYS {
-                        return Err("曜日を 1 つ以上選んでください".into());
+                        return Err("曜日を 1 つ以上選択してください".into());
                     }
                     if seconds > 86_400 {
                         return Err("1 日の上限は 24 時間までです".into());
@@ -361,7 +361,7 @@ mod tests {
         let ok = |new: &Rule| assert_eq!(new.check_not_looser_than(&old), Ok(()), "{new:?}");
         // 名前
         let mut renamed = old.clone();
-        renamed.name = "あとで直した".into();
+        renamed.name = "あとで変更".into();
         ok(&renamed);
         // 対象の追加
         ok(&rule(&["com.a", "com.b"], old.limits.clone()));
