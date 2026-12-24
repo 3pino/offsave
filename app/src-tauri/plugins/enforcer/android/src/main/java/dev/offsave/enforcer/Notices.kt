@@ -40,7 +40,7 @@ object Notices {
       NotificationManager.IMPORTANCE_DEFAULT, setOf("protection_paused", "protection_restored"),
     ),
     EventChannel(
-      "connection", "接続の状態", "友達のデバイスとの連絡が途絶えた・再びつながったとき",
+      "connection", "接続の状態", "友達のデバイスから連絡がない・再びつながったとき",
       NotificationManager.IMPORTANCE_DEFAULT, setOf("device_offline", "device_online"),
     ),
     EventChannel(
@@ -116,7 +116,7 @@ object Notices {
 
   private fun label(kind: String): String = when (kind) {
     "temp_unlock" -> "制限を一時解除しました"
-    "device_offline" -> "連絡が途絶えました"
+    "device_offline" -> "連絡なし"
     "device_online" -> "再び接続しました"
     "device_added" -> "デバイスが追加されました"
     "device_removed" -> "デバイスが削除されました"

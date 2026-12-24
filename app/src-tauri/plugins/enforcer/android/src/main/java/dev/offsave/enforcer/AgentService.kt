@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 /**
  * 常駐するフォアグラウンドサービス。サーバーとの WebSocket を保ち、ハートビートを送る。
  * 画面のオン・オフは、ここで受けて前面の記録に反映する（画面オフの間は使っていない）。
+ * 電源オフ（`ACTION_SHUTDOWN`）は、実行中に登録した受信側にしか届かないので、ここで受ける。
  */
 class AgentService : Service() {
   companion object {
@@ -34,6 +35,11 @@ class AgentService : Service() {
       when (intent.action) {
         Intent.ACTION_SCREEN_OFF -> agent.onScreenOff()
         Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> agent.refreshForeground()
+        Intent.ACTION_SHUTDOWN -> {
+          // 知らせを送り終えるまで、シャットダウンを待たせる（全体で 10 秒まで）
+          val pending = goAsync()
+          agent.onShutdown { pending.finish() }
+        }
       }
     }
   }
@@ -61,6 +67,7 @@ class AgentService : Service() {
           addAction(Intent.ACTION_SCREEN_OFF)
           addAction(Intent.ACTION_SCREEN_ON)
           addAction(Intent.ACTION_USER_PRESENT)
+          addAction(Intent.ACTION_SHUTDOWN)
         },
       )
     }

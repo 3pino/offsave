@@ -54,7 +54,7 @@ export interface DeviceInfo {
   id: string;
   name: string;
   platform: string;
-  state: 'online' | 'suspect' | 'offline' | 'new';
+  state: 'online' | 'suspect' | 'off' | 'offline' | 'new';
   last_seen: Ms;
   flags: DeviceFlags;
   foreground: string | null;

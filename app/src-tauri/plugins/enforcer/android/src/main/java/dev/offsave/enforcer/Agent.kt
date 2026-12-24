@@ -202,6 +202,18 @@ class Agent private constructor(context: Context) {
     onForeground(null)
   }
 
+  /**
+   * 電源を切る・再起動するとき。時刻を残してから、サーバーに知らせる。届かなくても（圏外・機内モード）、
+   * 起動したあとのハートビートがこの時刻を送る。
+   */
+  fun onShutdown(done: () -> Unit) {
+    val at = now()
+    prefs.shutdownAt = at
+    tracker.onForeground(null, at)
+    tracker.persist()
+    link.powerOff(done)
+  }
+
   /** 画面が点いたとき、いまの前面を調べ直す。 */
   fun refreshForeground() {
     val pkg = guard?.rootInActiveWindow?.packageName?.toString()
