@@ -19,7 +19,8 @@
 
   const STATE: Record<string, [string, string]> = {
     online: ['接続中', 'pill-ok'],
-    suspect: ['連絡なし', 'pill-bad'],
+    suspect: ['連絡なし', 'pill-warn'],
+    off: ['電源オフ', 'pill-ok'],
     offline: ['停止', 'pill-warn'],
     new: ['未接続', 'pill-muted'],
   };

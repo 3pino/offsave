@@ -39,7 +39,7 @@ pub struct DeviceInfo {
     pub id: String,
     pub name: String,
     pub platform: String,
-    /// `online`（接続中）/ `suspect`（ハートビートが途絶えた）/ `offline`（正常に終了した）/ `new`（まだ接続していない）
+    /// `online`（接続中）/ `suspect`（連絡なし）/ `off`（電源オフ）/ `offline`（正常に終了した）/ `new`（まだ接続していない）
     pub state: String,
     pub last_seen: Ms,
     pub flags: DeviceFlags,
@@ -259,7 +259,10 @@ pub enum DeviceMsg {
         until: Ms,
     },
     Report { kind: EventKind, message: String },
-    /// 正常な終了。
+    /// 正常な終了。電源を切るときは、`"reason":"shutdown"` を足して送る。
+    ///
+    /// 電源オフの項目（この `reason` と、ハートビートの `off_at`・`uptime_ms`）は、型に持たない。
+    /// Kotlin が送り、サーバーが JSON から読む（pino-works-server の `crates/offsave/src/power.rs`）。
     Bye,
 }
 

@@ -30,6 +30,11 @@ class Link(private val agent: Agent) {
     private const val UP_ANSWER_MS = 45_000L
     /** pinohub 経由をやめたあと、もう一度試すまで。 */
     private const val UP_OFF_MS = 10 * 60_000L
+    /** 電源オフの知らせが送り出されるのを待つ上限と、送り出したあとに待つ時間。 */
+    private const val SHUTDOWN_FLUSH_MS = 3_000L
+    private const val SHUTDOWN_LINGER_MS = 1_000L
+    /** 電源オフの知らせからこの時間生きていたら、電源は切れていない。 */
+    private const val SHUTDOWN_ABORTED_MS = 2 * 60_000L
   }
 
   private enum class Via { NONE, SOCKET, PINOHUB }
@@ -66,6 +71,8 @@ class Link(private val agent: Agent) {
   private var upWaitingSince = 0L
   private var upMisses = 0
   private var pinohubOffUntil = 0L
+  /** 直前のハートビートで送った、電源を切った時刻（無ければ 0）。 */
+  private var sentShutdownAt = 0L
 
   private val tick = object : Runnable {
     override fun run() {
@@ -99,6 +106,36 @@ class Link(private val agent: Agent) {
       connecting = false
       via = Via.NONE
       upWaiting = -1
+    }
+  }
+
+  /**
+   * 電源を切ることを知らせる。このあとハートビートを送ると「接続中」に戻ってしまうので、止める。
+   * 送り出したら（送れないときも）[done] を呼ぶ。
+   */
+  fun powerOff(done: () -> Unit) {
+    handler.post {
+      running = false
+      handler.removeCallbacksAndMessages(null)
+      // 前の版のサーバーは reason を読み飛ばして、「停止」にする
+      val msg = JSONObject().put("type", "bye").put("reason", "shutdown")
+      val ws = socket
+      val sent = when {
+        via == Via.PINOHUB -> sendUp(msg)
+        socketOpen && ws != null -> ws.send(msg.toString())
+        else -> false
+      }
+      if (sent) {
+        val deadline = SystemClock.elapsedRealtime() + SHUTDOWN_FLUSH_MS
+        while (ws != null && ws.queueSize() > 0 && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(50)
+        SystemClock.sleep(SHUTDOWN_LINGER_MS)
+      }
+      done()
+      // シャットダウンが取りやめられたときは、再開する
+      handler.postDelayed({
+        agent.prefs.shutdownAt = 0
+        start()
+      }, SHUTDOWN_ABORTED_MS)
     }
   }
 
@@ -334,8 +371,12 @@ class Link(private val agent: Agent) {
     agent.watch.check()
 
     val flags = agent.flags()
+    sentShutdownAt = agent.prefs.shutdownAt
     ws.send(
       JSONObject().put("type", "heartbeat")
+        // 電源が切れていた期間をサーバーが知るため（前の版のサーバーは読み飛ばす）
+        .put("uptime_ms", SystemClock.elapsedRealtime())
+        .apply { if (sentShutdownAt > 0) put("off_at", sentShutdownAt) }
         .put(
           "flags",
           JSONObject().put("accessibility", flags.accessibility)
@@ -387,6 +428,8 @@ class Link(private val agent: Agent) {
   private fun applyPolicy(text: String, ack: Boolean) {
     try {
       agent.tracker.applyPolicy(text, ack)
+      // 電源を切った時刻が届いた
+      if (ack && running && sentShutdownAt > 0 && agent.prefs.shutdownAt == sentShutdownAt) agent.prefs.shutdownAt = 0
       lastPolicyAt = System.currentTimeMillis()
       agent.onPolicy()
     } catch (e: Exception) {

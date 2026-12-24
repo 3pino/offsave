@@ -52,6 +52,13 @@ class Prefs(context: Context) {
     get() = sp.getLong("pause_started_at", 0)
     set(v) = sp.edit().putLong("pause_started_at", v).apply()
 
+  /** 電源を切った時刻（サーバーに届くまで残す）。無ければ 0。シャットダウンの途中なので、書き終わるまで待つ。 */
+  var shutdownAt: Long
+    get() = sp.getLong("shutdown_at", 0)
+    set(v) {
+      sp.edit().putLong("shutdown_at", v).commit()
+    }
+
   /** 通知した友達のイベントの ID（`SeenEvents` の保存の形）。 */
   var seenEvents: String?
     get() = sp.getString("seen_events", null)

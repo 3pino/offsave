@@ -37,7 +37,7 @@ export function ago(ms: Ms, now = Date.now()): string {
 
 export const EVENT_LABEL: Record<EventKind, string> = {
   temp_unlock: '制限を一時解除しました',
-  device_offline: '連絡が途絶えました',
+  device_offline: '連絡なし',
   device_online: '再び接続しました',
   device_added: 'デバイスが追加されました',
   device_removed: 'デバイスが削除されました',
@@ -57,7 +57,6 @@ export const EVENT_LABEL: Record<EventKind, string> = {
 /** 警告として強調するイベント */
 export const ALERT_KINDS: EventKind[] = [
   'temp_unlock',
-  'device_offline',
   'protection_disabled',
   'tamper_attempt',
   'device_removed',
