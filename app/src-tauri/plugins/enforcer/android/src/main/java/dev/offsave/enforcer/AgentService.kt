@@ -36,7 +36,7 @@ class AgentService : Service() {
         Intent.ACTION_SCREEN_OFF -> agent.onScreenOff()
         Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> agent.refreshForeground()
         Intent.ACTION_SHUTDOWN -> {
-          // 知らせを送り終えるまで、シャットダウンを待たせる（全体で 10 秒まで）
+          // 通知を送り終えるまで、シャットダウンを待たせる（全体で 10 秒まで）
           val pending = goAsync()
           agent.onShutdown { pending.finish() }
         }

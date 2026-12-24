@@ -74,7 +74,7 @@ object Notices {
     )
     nm.createNotificationChannel(
       NotificationChannel(CHANNEL_GRACE, "制限までの残り時間", NotificationManager.IMPORTANCE_HIGH).apply {
-        description = "制限に達してから使えなくなるまでの 60 秒を、通知で知らせます（画面は占有しません）"
+        description = "制限に達してから使えなくなるまでの 60 秒を通知で表示します（画面は占有しません）"
         setShowBadge(false)
       },
     )

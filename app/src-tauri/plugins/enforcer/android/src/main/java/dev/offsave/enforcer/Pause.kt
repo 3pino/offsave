@@ -84,7 +84,7 @@ object PausePlan {
  *
  * 友達が決めたアプリが前面に来たら、offsave の Accessibility だけを自分で外し、そのアプリから離れたら戻す。
  * 外している間は、使用状況（UsageStats）で前面のアプリを見て、利用時間は数え続ける（制限の表示だけができない）。
- * 外す・戻すは友達に知らせる。戻らないままにならないよう、画面オフ・時間切れ・再起動でも戻す。
+ * 外す・戻すは友達に通知する。戻らないままにならないよう、画面オフ・時間切れ・再起動でも戻す。
  *
  * 設定の書き込み（WRITE_SECURE_SETTINGS、adb で 1 回付ける）と、使用状況へのアクセスの、両方が要る。
  */
@@ -263,7 +263,7 @@ class Pause(private val agent: Agent) {
     }
     if (canRestore) restoringUntil = SystemClock.elapsedRealtime() + 10_000L
     prefs.pausePackage = null
-    // 戻せなかったとき（権限が無い）だけは、監視が外れたままなので、友達に知らせる
+    // 戻せなかったとき（権限が無い）だけは、監視が外れたままなので、友達に通知する
     if (!canRestore) {
       agent.link.report("protection_paused", "監視を戻せませんでした（設定の書き込みの権限がありません）")
     }

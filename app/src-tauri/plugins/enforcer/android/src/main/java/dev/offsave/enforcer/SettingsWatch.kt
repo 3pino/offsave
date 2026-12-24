@@ -9,7 +9,7 @@ import org.json.JSONObject
 /**
  * 友達の見守りに必要な Android の設定が、本人によって off にされたかを見る。
  *
- * 設定画面を開いただけでは通知しない。on だったものが off になったときだけ、友達に知らせる
+ * 設定画面を開いただけでは通知しない。on だったものが off になったときのみ、友達に通知する
  * （off から on に戻ったときは、黙って見張りを戻す）。Accessibility とデバイス管理者は、ハートビートの状態（`DeviceFlags`）で別に扱う。
  */
 class SettingsWatch(private val agent: Agent) {
@@ -56,7 +56,7 @@ class SettingsWatch(private val agent: Agent) {
     )
   }
 
-  /** 状態を調べ、off にされたものがあれば友達に知らせる。 */
+  /** 状態を調べ、off にされたものがあれば友達に通知する。 */
   @Synchronized
   fun check() {
     if (!agent.prefs.configured) return

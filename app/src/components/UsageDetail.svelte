@@ -61,7 +61,7 @@
 
   function setHidden(k: string, hide: boolean) {
     void hidden.change(api, hide ? [k] : [], hide ? [] : [k]);
-    // 表示だけの設定なので、この画面にだけ知らせる（友達には通知しない）
+    // 表示だけの設定なので、この画面にのみ反映する（友達には通知しない）
     ui.toast(hide ? `「${names.label(k)}」を非表示にしました` : `「${names.label(k)}」を再表示しました`);
   }
 

@@ -30,10 +30,10 @@ class Link(private val agent: Agent) {
     private const val UP_ANSWER_MS = 45_000L
     /** pinohub 経由をやめたあと、もう一度試すまで。 */
     private const val UP_OFF_MS = 10 * 60_000L
-    /** 電源オフの知らせが送り出されるのを待つ上限と、送り出したあとに待つ時間。 */
+    /** 電源オフの通知が送り出されるのを待つ上限と、送り出したあとに待つ時間。 */
     private const val SHUTDOWN_FLUSH_MS = 3_000L
     private const val SHUTDOWN_LINGER_MS = 1_000L
-    /** 電源オフの知らせからこの時間生きていたら、電源は切れていない。 */
+    /** 電源オフの通知からこの時間生きていたら、電源は切れていない。 */
     private const val SHUTDOWN_ABORTED_MS = 2 * 60_000L
   }
 
@@ -110,7 +110,7 @@ class Link(private val agent: Agent) {
   }
 
   /**
-   * 電源を切ることを知らせる。このあとハートビートを送ると「接続中」に戻ってしまうので、止める。
+   * 電源を切ることを通知する。このあとハートビートを送ると「接続中」に戻ってしまうので、止める。
    * 送り出したら（送れないときも）[done] を呼ぶ。
    */
   fun powerOff(done: () -> Unit) {
@@ -367,7 +367,7 @@ class Link(private val agent: Agent) {
     for (r in pendingReports.toList()) ws.send(r.toString())
     if (ok) pendingReports.clear()
 
-    // off にされた設定があれば知らせる（プロセスが再起動したときもここで気づく。送るのはこの直後）
+    // off にされた設定があれば通知する（プロセスが再起動したときもここで気づく。送るのはこの直後）
     agent.watch.check()
 
     val flags = agent.flags()
@@ -393,7 +393,7 @@ class Link(private val agent: Agent) {
     return ok
   }
 
-  /** 友達に知らせるイベント。つながっていなければ、つながったときに送る。 */
+  /** 友達に通知するイベント。つながっていなければ、つながったときに送る。 */
   fun report(kind: String, message: String) {
     val msg = JSONObject().put("type", "report").put("kind", kind).put("message", message)
     handler.post {
@@ -407,7 +407,7 @@ class Link(private val agent: Agent) {
     }
   }
 
-  /** 一時解除をすぐ知らせる。つながっていなければ、次のハートビートで送る。 */
+  /** 一時解除をすぐ通知する。つながっていなければ、次のハートビートで送る。 */
   fun unlockNow() = heartbeatNow()
 
   // ---- 受信 ----
