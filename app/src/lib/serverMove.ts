@@ -4,16 +4,73 @@
 // Android では、強制サービス（Kotlin）の接続先も同じく書き換える。
 // 失敗したら、しばらく（RETRY_AFTER_MS）は試さない。
 
+import {
+  importLegacyConfigOnce,
+  type LegacyValuePort,
+} from '@3pino/app-kit-web/core/configFile';
 import { getItem, setItem } from '@3pino/app-kit-web/core/storage';
 import { isAndroid, native } from './native';
 import { session, type Saved } from './session.svelte';
+import { tauriStorageBackend, type StorageBackend } from './storageBackend';
 
 const LEGACY_PORT = '8090';
 const NEW_PORT = '8100';
 const NEW_PATH = '/offsave';
 const PROBE_TIMEOUT_MS = 4_000;
 const RETRY_AFTER_MS = 6 * 60 * 60 * 1000;
-const FAILED_AT_KEY = 'offsave.serverMove.failedAt';
+export const FAILED_AT_LEGACY_KEY = 'offsave.serverMove.failedAt';
+export const FAILED_AT_MARKER_KEY = `${FAILED_AT_LEGACY_KEY}.__migrated`;
+
+const defaultLegacy: LegacyValuePort = {
+  get: (key) => getItem(key),
+  set: (key, value) => setItem(key, value),
+};
+
+function parsePositiveTimestamp(raw: string): number | undefined {
+  const v = Number(raw);
+  return Number.isFinite(v) && v > 0 ? v : undefined;
+}
+
+let cachedFailedAt: number | null = null;
+
+export async function hydrateServerMoveState(
+  backend: Pick<StorageBackend, 'readLocalState' | 'updateLocalState'> = tauriStorageBackend,
+  legacy: LegacyValuePort = defaultLegacy,
+): Promise<number | null> {
+  try {
+    const result = await importLegacyConfigOnce<number>({
+      legacyKey: FAILED_AT_LEGACY_KEY,
+      markerKey: FAILED_AT_MARKER_KEY,
+      keepLegacy: true,
+      legacy,
+      parse: parsePositiveTimestamp,
+      read: async () => {
+        const state = await backend.readLocalState();
+        if (!state || !('serverMoveFailedAt' in state)) {
+          return { kind: 'absent' };
+        }
+        const v = state.serverMoveFailedAt;
+        if (v === null) return { kind: 'tombstone' };
+        if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+          return { kind: 'value', value: v };
+        }
+        return { kind: 'absent' };
+      },
+      write: async (value) => {
+        await backend.updateLocalState({ serverMoveFailedAt: value });
+      },
+    });
+    cachedFailedAt = result.status === 'imported' || result.status === 'kept-file' ? result.value : null;
+  } catch {
+    try {
+      const raw = legacy.get(FAILED_AT_LEGACY_KEY);
+      cachedFailedAt = raw ? (parsePositiveTimestamp(raw) ?? null) : null;
+    } catch {
+      cachedFailedAt = null;
+    }
+  }
+  return cachedFailedAt;
+}
 
 /** 前の形の URL なら、移転先の URL を返す。それ以外（パス付き・別のポート・不正な値）は null */
 export function movedServerUrl(url: string): string | null {
@@ -35,7 +92,7 @@ export type MoveDeps = {
   probe: (url: string, devUser: string | null) => Promise<void>;
   /** 強制サービスの接続先を書き換える（Android のときだけ） */
   configureNative: ((s: Saved) => Promise<void>) | null;
-  save: (s: Saved) => void;
+  save: (s: Saved) => void | Promise<void>;
   now: () => number;
   failedAt: () => number | null;
   setFailedAt: (ms: number | null) => void;
@@ -53,12 +110,12 @@ export async function moveLegacyServer(deps: MoveDeps = defaultDeps()): Promise<
     await deps.probe(target, saved.devUser);
     // 先にデバイス側を書き換える（失敗したら、画面の側も前の URL のまま。次の機会にやり直す）
     if (deps.configureNative) await deps.configureNative(next);
+    await deps.save(next);
   } catch (e) {
     console.warn('[server-move] 新しいサーバーの URL へ移せませんでした。前の URL のまま使います', e);
     deps.setFailedAt(deps.now());
     return null;
   }
-  deps.save(next);
   deps.setFailedAt(null);
   console.info(`[server-move] 接続先を ${target} に移しました`);
   return target;
@@ -92,10 +149,12 @@ function defaultDeps(): MoveDeps {
       : null,
     save: (s) => session.save(s),
     now: () => Date.now(),
-    failedAt: () => {
-      const v = Number(getItem(FAILED_AT_KEY));
-      return Number.isFinite(v) && v > 0 ? v : null;
+    failedAt: () => cachedFailedAt,
+    setFailedAt: (ms) => {
+      cachedFailedAt = ms;
+      void tauriStorageBackend.updateLocalState({ serverMoveFailedAt: ms }).catch((e) => {
+        console.warn('[server-move] failed to persist serverMoveFailedAt', e);
+      });
     },
-    setFailedAt: (ms) => setItem(FAILED_AT_KEY, ms === null ? null : String(ms)),
   };
 }

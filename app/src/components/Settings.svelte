@@ -16,7 +16,7 @@
   import { parseTime, WEEK_LABELS } from '../lib/limits';
   import { isAndroid, native } from '../lib/native';
   import { protection } from '../lib/protection.svelte';
-  import { session } from '../lib/session.svelte';
+  import { session, unlinkDevice } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
   import type { Updater } from '@3pino/app-kit-web/updater';
   import type { UserSettings } from '../lib/types';
@@ -107,9 +107,12 @@
     });
     if (!ok) return;
     try {
-      if (saved.deviceId) await api.removeDevice(saved.deviceId);
-      if (isAndroid) await native.clear();
-      session.clear();
+      await unlinkDevice({
+        deviceId: saved.deviceId,
+        removeDevice: (id) => api.removeDevice(id),
+        clearNative: isAndroid ? () => native.clear() : null,
+        clearSession: () => session.clear(),
+      });
     } catch (e) {
       ui.toast(errorText(e), 'error');
     }

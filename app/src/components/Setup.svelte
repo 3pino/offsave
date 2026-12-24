@@ -45,7 +45,7 @@
           guardSettings: true,
         });
       }
-      session.save(saved);
+      await session.save(saved);
     } catch (e) {
       error = errorText(e);
     } finally {

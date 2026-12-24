@@ -77,6 +77,12 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     invoke.resolve(statusObject())
   }
 
+  /** Returns the app's persistent `filesDir` path for unified 3pino-works storage. */
+  @Command
+  fun filesDir(invoke: Invoke) {
+    invoke.resolve(JSObject().put("path", activity.filesDir.absolutePath))
+  }
+
   private fun statusObject(): JSObject {
     val a = agent
     val f = a.flags()
