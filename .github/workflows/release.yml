@@ -79,3 +79,4 @@ jobs:
         with:
           app: offsave
           version: ${{ needs.create-release.outputs.version }}
+          bundles: deb nsis
