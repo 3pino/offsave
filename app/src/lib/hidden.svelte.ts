@@ -25,7 +25,7 @@ class SharedKeys {
     this.keys = keys ?? [];
   }
 
-  /** すぐ画面に反映し、サーバーへ送る。失敗したら元に戻して知らせる */
+  /** すぐ画面に反映し、サーバーへ送る。失敗したら元に戻してエラーを表示する */
   async change(api: Api, add: string[], remove: string[]) {
     const before = this.keys;
     this.keys = [...before.filter((k) => !remove.includes(k)), ...add.filter((k) => !before.includes(k))];

@@ -141,7 +141,7 @@ class Agent private constructor(context: Context) {
     tracker.onForeground(pkg?.let { "android:$it" }, now())
     guard?.watchBrowser(pkg?.takeIf { Browsers.supported(it) })
     if (pkg != null) checkUnsupportedBrowser(pkg)
-    // 設定を触ってアプリに戻ってきたとき、off にされたものがあれば友達に知らせる
+    // 設定を触ってアプリに戻ってきたとき、off にされたものがあれば友達に通知する
     if (pkg == context.packageName) main.postDelayed({ watch.check() }, 1_000L)
     reevaluate()
   }
@@ -154,7 +154,7 @@ class Agent private constructor(context: Context) {
 
   /**
    * 「アプリ情報」の画面（無効化・アンインストール・強制停止のボタンがある）が開かれた。
-   * 友達には知らせず、ホームを経て、アプリ内の「Android の設定」（ボタンの無い、項目へ直接飛ぶリンク）に案内する。
+   * 友達には通知せず、ホームを経て、アプリ内の「Android の設定」（ボタンの無い、項目へ直接飛ぶリンク）に案内する。
    */
   fun redirectToAndroidSettings() {
     val t = SystemClock.elapsedRealtime()
@@ -185,8 +185,8 @@ class Agent private constructor(context: Context) {
   private val unsupportedReportedAt = HashMap<String, Long>()
 
   /**
-   * URL を読めないブラウザは、サイトの制限が効かないので、友達に知らせる（同じブラウザは 1 時間に 1 回）。
-   * いまは [REPORT_UNSUPPORTED_BROWSERS] が false なので、知らせない（許可リストに頼る方式をやめたため。復活するときは true にする）。
+   * URL を読めないブラウザは、サイトの制限が効かないので、友達に通知する（同じブラウザは 1 時間に 1 回）。
+   * いまは [REPORT_UNSUPPORTED_BROWSERS] が false なので、通知しない（許可リストに頼る方式をやめたため。復活するときは true にする）。
    */
   private fun checkUnsupportedBrowser(pkg: String) {
     if (!REPORT_UNSUPPORTED_BROWSERS) return
@@ -203,7 +203,7 @@ class Agent private constructor(context: Context) {
   }
 
   /**
-   * 電源を切る・再起動するとき。時刻を残してから、サーバーに知らせる。届かなくても（圏外・機内モード）、
+   * 電源を切る・再起動するとき。時刻を残してから、サーバーに通知する。届かなくても（圏外・機内モード）、
    * 起動したあとのハートビートがこの時刻を送る。
    */
   fun onShutdown(done: () -> Unit) {
@@ -254,7 +254,7 @@ class Agent private constructor(context: Context) {
       is Verdict.Block -> tracker.ruleName(v.ruleId)
       else -> null
     }
-    // 新しく制限に達した（猶予をまだ始めていない）ときは、全画面で知らせる。「+60秒」を押すまでは、何秒でも待つ
+    // 新しく制限に達した（猶予をまだ始めていない）ときは、全画面で表示する。「+60秒」を押すまでは、何秒でも待つ
     val reached = d.newGraces.firstOrNull()?.first
     if (reached != null && d.verdict !is Verdict.Block) {
       val name = tracker.ruleName(reached.substringBefore('|')) ?: "制限"

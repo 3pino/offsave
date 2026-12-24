@@ -12,7 +12,7 @@ import android.view.accessibility.AccessibilityNodeInfo
  *
  * - 窓が切り替わるたびに前面のアプリを記録する（ポーリングしない。電池のため）。
  * - 設定画面で offsave の「アプリ情報」（無効化・アンインストール・強制停止のボタンがある画面）を開いたら、
- *   友達には知らせず、アプリ内の「Android の設定」に案内する。
+ *   友達には通知せず、アプリ内の「Android の設定」に案内する。
  * - 制限の表示（オーバーレイ）は、この Service の窓として出す。
  */
 class GuardService : AccessibilityService() {

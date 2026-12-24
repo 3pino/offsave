@@ -93,7 +93,7 @@ export function timeValue(min: number): string {
 
 /** 保存してよい制限か。だめなら理由を返す（サーバーも同じ検査をする） */
 export function limitError(l: Limit): string | null {
-  if ((l.days & ALL_DAYS) === 0) return '曜日を 1 つ以上選んでください';
+  if ((l.days & ALL_DAYS) === 0) return '曜日を 1 つ以上選択してください';
   if (l.type === 'daily_total') {
     return l.seconds < 0 || l.seconds > 86_400 ? '1 日の上限は 24 時間までです' : null;
   }

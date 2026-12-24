@@ -68,13 +68,13 @@ object Notices {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     nm.createNotificationChannel(
       NotificationChannel(CHANNEL_SERVICE, "動作中の表示", NotificationManager.IMPORTANCE_MIN).apply {
-        description = "Offsave が動作していることを示します（消さないでください）"
+        description = "Offsave が動作していることを示します（オフにしないでください）"
         setShowBadge(false)
       },
     )
     nm.createNotificationChannel(
       NotificationChannel(CHANNEL_GRACE, "制限までの残り時間", NotificationManager.IMPORTANCE_HIGH).apply {
-        description = "制限に達してから使えなくなるまでの 60 秒を、通知で知らせます（画面は占有しません）"
+        description = "制限に達してから使えなくなるまでの 60 秒を通知で表示します（画面は占有しません）"
         setShowBadge(false)
       },
     )

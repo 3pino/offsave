@@ -45,7 +45,7 @@
     confirmLayer: { request: () => ui.shell.confirmReq, pushLayer: (close) => ui.pushLayer(close) },
   });
 
-  // 「アプリ情報」を開いたときは、友達には知らせず、アプリ内の「Android の設定」に案内される（無効化・アンインストールのボタンがある画面だけを避けて、項目へ直接飛べる）
+  // 「アプリ情報」を開いたときは、友達には通知せず、アプリ内の「Android の設定」に案内される（無効化・アンインストールのボタンがある画面だけを避けて、項目へ直接飛べる）
   $effect(() => {
     if (!isAndroid() || !session.saved) return;
     const check = () => {

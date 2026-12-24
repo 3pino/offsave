@@ -135,7 +135,7 @@ private fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
 /**
  * 制限に達したときの全画面。ボタンを押すまで、猶予は始まらない。
- * 押すと画面を閉じ、以降 60 秒の間は通知だけで知らせる（画面は占有しない）。
+ * 押すと画面を閉じ、以降 60 秒の間は通知のみで伝える（画面は占有しない）。
  */
 private class NoticeView(
   context: Context,

@@ -48,13 +48,13 @@
     }
   }
 
-  // 友達からの申請（承認待ち）があれば、「友達」の行で知らせる
+  // 友達からの申請（承認待ち）があれば、「友達」の行に表示する
   let incoming = $state(0);
   async function loadIncoming() {
     try {
       incoming = (await api.friends()).filter((f) => f.state === 'pending_in').length;
     } catch {
-      /* 取れないときは、知らせない */
+      /* 取れないときは、表示しない */
     }
   }
 
@@ -182,7 +182,7 @@
     {/if}
   </Section>
 
-  <!-- バージョンは一番下。新しい版や、うまくいかなかったときだけ、その状態と操作を出す（「最新です」はトーストで知らせる） -->
+  <!-- バージョンは一番下。新しい版や、うまくいかなかったときだけ、その状態と操作を出す（「最新です」はトーストで表示する） -->
   <Section title="アプリについて">
     <UpdateSettings {updater} appName="Offsave" notify={(text) => ui.toast(text)} />
   </Section>
