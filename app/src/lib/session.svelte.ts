@@ -3,8 +3,7 @@ import {
   type LegacyValuePort,
 } from '@3pino/app-kit-web/core/configFile';
 import { getItem, setItem } from '@3pino/app-kit-web/core/storage';
-import { Api } from './api';
-import { errorText } from './errors';
+import { Api, ApiError } from './api';
 import { tauriStorageBackend, type StorageBackend } from './storageBackend';
 
 /** Connection and device credentials for this device (persisted in `secrets/session.json`). */
@@ -55,6 +54,30 @@ export function parseSaved(raw: string): Saved | undefined {
   }
 }
 
+export interface UnlinkDeps {
+  deviceId: string;
+  removeDevice: (id: string) => Promise<unknown>;
+  clearNative: (() => Promise<unknown>) | null;
+  clearSession: () => Promise<void>;
+}
+
+/**
+ * Unlinks this device from the server and clears local credentials.
+ * HTTP 404 means the device was already deleted remotely, so continue local cleanup.
+ * Network and other errors abort before clearing local state.
+ */
+export async function unlinkDevice(deps: UnlinkDeps): Promise<void> {
+  if (deps.deviceId) {
+    try {
+      await deps.removeDevice(deps.deviceId);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 404)) throw e;
+    }
+  }
+  if (deps.clearNative) await deps.clearNative();
+  await deps.clearSession();
+}
+
 export interface SessionDeps {
   backend: Pick<StorageBackend, 'readSession' | 'writeSession' | 'clearSession'>;
   legacy: LegacyValuePort;
@@ -93,6 +116,7 @@ export class Session {
    * never log the user out.
    */
   async hydrate(): Promise<void> {
+    let migrating = false;
     try {
       const result = await importLegacyConfigOnce<Saved>({
         legacyKey: SESSION_LEGACY_KEY,
@@ -104,7 +128,10 @@ export class Session {
           const existing = await this.deps.backend.readSession();
           return existing ? { kind: 'value', value: existing } : { kind: 'absent' };
         },
-        write: (value) => this.deps.backend.writeSession(value),
+        write: (value) => {
+          migrating = true;
+          return this.deps.backend.writeSession(value);
+        },
       });
       if (result.status === 'imported' || result.status === 'kept-file') {
         this.saved = result.value;
@@ -113,16 +140,22 @@ export class Session {
       }
       this.error = '';
     } catch (e) {
-      // Fall back to legacy localStorage so a migration failure never logs the user out.
+      // Fall back to legacy localStorage so a migration or read failure never logs the user out.
+      console.warn('[session] failed to hydrate session', e);
       this.saved = loadLegacy(this.deps.legacy);
-      this.error = errorText(e);
+      this.error = migrating ? '接続情報を移行できませんでした' : '接続情報を読み込めませんでした';
     } finally {
       this.ready = true;
     }
   }
 
   async save(s: Saved): Promise<void> {
-    await this.deps.backend.writeSession(s);
+    try {
+      await this.deps.backend.writeSession(s);
+    } catch (e) {
+      console.warn('[session] failed to save session', e);
+      throw new Error('接続情報を保存できませんでした');
+    }
     try {
       this.deps.legacy.set(SESSION_MARKER_KEY, '1');
     } catch {
@@ -147,7 +180,12 @@ export class Session {
     }
     this.saved = null;
     this.ready = true;
-    await this.deps.backend.clearSession();
+    try {
+      await this.deps.backend.clearSession();
+    } catch (e) {
+      console.warn('[session] failed to clear session', e);
+      throw new Error('接続情報を削除できませんでした');
+    }
     this.error = '';
   }
 }

@@ -5,6 +5,7 @@ import {
   type ConfigEventSource,
   type LegacyValuePort,
 } from '@3pino/app-kit-web/core/configFile';
+import { ApiError } from './api';
 import {
   Events,
   SEEN_LEGACY_KEY,
@@ -19,6 +20,7 @@ import {
   Session,
   SESSION_LEGACY_KEY,
   SESSION_MARKER_KEY,
+  unlinkDevice,
   type Saved,
 } from './session.svelte';
 import type { SettingsFile, SettingsPatch, SettingsReadResult, StorageBackend } from './storageBackend';
@@ -176,7 +178,7 @@ describe('Session storage migration', () => {
     await s.hydrate();
     expect(s.ready).toBe(true);
     expect(s.saved).toEqual(SAMPLE_SAVED);
-    expect(s.error).toContain('disk full');
+    expect(s.error).toBe('接続情報を移行できませんでした');
     expect(legacy.get(SESSION_MARKER_KEY)).toBeNull();
     expect(legacy.get(SESSION_LEGACY_KEY)).toBe(JSON.stringify(SAMPLE_SAVED));
   });
@@ -190,7 +192,7 @@ describe('Session storage migration', () => {
     await s.hydrate();
     expect(s.ready).toBe(true);
     expect(s.saved).toEqual(SAMPLE_SAVED);
-    expect(s.error).toContain('invalid JSON');
+    expect(s.error).toBe('接続情報を読み込めませんでした');
     expect(backend.writeSession).not.toHaveBeenCalled();
   });
 
@@ -223,6 +225,62 @@ describe('Session storage migration', () => {
     expect(s.saved).toEqual(SAMPLE_SAVED);
     expect(getFile()).toEqual(SAMPLE_SAVED);
     expect(legacy.get(SESSION_MARKER_KEY)).toBe('1');
+  });
+
+  it('surfaces short Japanese errors when saving or clearing fails', async () => {
+    const legacy = memoryLegacy();
+    const { backend } = makeSessionBackend(null);
+    vi.mocked(backend.writeSession).mockRejectedValueOnce(new Error('failed to write session file (permission denied)'));
+    vi.mocked(backend.clearSession).mockRejectedValueOnce(new Error('failed to remove secret file (permission denied)'));
+    const s = new Session({ backend, legacy });
+
+    await expect(s.save(SAMPLE_SAVED)).rejects.toThrow('接続情報を保存できませんでした');
+    await expect(s.clear()).rejects.toThrow('接続情報を削除できませんでした');
+  });
+});
+
+describe('unlinkDevice', () => {
+  it('continues clearing local state when the device was already deleted (404)', async () => {
+    const removeDevice = vi.fn(async () => {
+      throw new ApiError(404, 'デバイスがありません');
+    });
+    const clearNative = vi.fn(async () => {});
+    const clearSession = vi.fn(async () => {});
+
+    await unlinkDevice({ deviceId: 'dev-1', removeDevice, clearNative, clearSession });
+    expect(removeDevice).toHaveBeenCalledWith('dev-1');
+    expect(clearNative).toHaveBeenCalledTimes(1);
+    expect(clearSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts without clearing local state on network errors or non-404 API errors', async () => {
+    const clearNative = vi.fn(async () => {});
+    const clearSession = vi.fn(async () => {});
+
+    await expect(
+      unlinkDevice({
+        deviceId: 'dev-1',
+        removeDevice: vi.fn(async () => {
+          throw new ApiError(0, 'サーバーに接続できません');
+        }),
+        clearNative,
+        clearSession,
+      }),
+    ).rejects.toThrow('サーバーに接続できません');
+
+    await expect(
+      unlinkDevice({
+        deviceId: 'dev-1',
+        removeDevice: vi.fn(async () => {
+          throw new ApiError(401, 'unauthorized');
+        }),
+        clearNative,
+        clearSession,
+      }),
+    ).rejects.toThrow('unauthorized');
+
+    expect(clearNative).not.toHaveBeenCalled();
+    expect(clearSession).not.toHaveBeenCalled();
   });
 });
 

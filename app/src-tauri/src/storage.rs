@@ -5,7 +5,7 @@
 //! - `<app>/local/window-state.json`: desktop window state (managed via `tauri-kit::with_window_state_at`)
 
 use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -273,12 +273,20 @@ fn read_settings_from(path: &Path) -> Result<Option<SettingsFile>, String> {
         .map_err(|e| format!("failed to parse settings.jsonc: {e}"))
 }
 
-fn patch_fields(path: &Path, patch: &SettingsPatch) -> Vec<(&'static str, Value)> {
-    let mut fields = Vec::new();
-    let missing = matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == ErrorKind::NotFound);
-    if missing {
-        fields.push(("schemaVersion", json!(SETTINGS_SCHEMA_VERSION)));
+fn settings_result(path: &Path) -> SettingsReadResult {
+    let (value, error) = match read_settings_from(path) {
+        Ok(value) => (value, None),
+        Err(err) => (None, Some(err)),
+    };
+    SettingsReadResult {
+        path: path.display().to_string(),
+        value,
+        error,
     }
+}
+
+fn patch_fields(patch: &SettingsPatch) -> Vec<(&'static str, Value)> {
+    let mut fields = Vec::new();
     if let Some(v) = patch.show_hidden {
         fields.push(("showHidden", json!(v)));
     }
@@ -289,6 +297,54 @@ fn patch_fields(path: &Path, patch: &SettingsPatch) -> Vec<(&'static str, Value)
         fields.push(("chart", json!(v)));
     }
     fields
+}
+
+fn initial_settings_bytes(patch: &SettingsPatch) -> Result<Vec<u8>, String> {
+    let mut settings = SettingsFile::default();
+    if let Some(v) = patch.show_hidden {
+        settings.show_hidden = v;
+    }
+    if let Some(v) = patch.by_rule {
+        settings.by_rule = v;
+    }
+    if let Some(v) = patch.chart {
+        settings.chart = v;
+    }
+    let mut bytes = serde_json::to_vec_pretty(&settings)
+        .map_err(|e| format!("failed to serialize settings.jsonc: {e}"))?;
+    bytes.push(b'\n');
+    Ok(bytes)
+}
+
+fn apply_settings_patch(
+    path: &Path,
+    patch: &SettingsPatch,
+    on_created: impl FnOnce(&[u8]),
+    update_field: impl Fn(&str, &Value) -> Result<(), String>,
+) -> Result<(), String> {
+    let fields = patch_fields(patch);
+    if fields.is_empty() {
+        return Ok(());
+    }
+    let missing = matches!(std::fs::symlink_metadata(path), Err(e) if e.kind() == ErrorKind::NotFound);
+    if missing {
+        let bytes = initial_settings_bytes(patch)?;
+        match app_paths::fs::atomic_write_if_unchanged(path, None, &bytes)
+            .map_err(|e| format!("failed to write settings.jsonc: {e}"))?
+        {
+            app_paths::fs::WriteIfUnchanged::Written => {
+                on_created(&bytes);
+                return Ok(());
+            }
+            app_paths::fs::WriteIfUnchanged::Changed => {
+                // File appeared concurrently; fall back to per-field updates below.
+            }
+        }
+    }
+    for (key, value) in &fields {
+        update_field(key, value)?;
+    }
+    Ok(())
 }
 
 fn read_local_state_from(path: &Path) -> Result<Option<Map<String, Value>>, String> {
@@ -352,16 +408,7 @@ pub fn read_settings<R: Runtime>(
     state: State<'_, StorageState>,
 ) -> Result<SettingsReadResult, String> {
     let paths = state.resolve_paths(&app)?;
-    let path: PathBuf = paths.settings_jsonc();
-    let (value, error) = match read_settings_from(&path) {
-        Ok(value) => (value, None),
-        Err(err) => (None, Some(err)),
-    };
-    Ok(SettingsReadResult {
-        path: path.display().to_string(),
-        value,
-        error,
-    })
+    Ok(settings_result(&paths.settings_jsonc()))
 }
 
 #[tauri::command]
@@ -372,50 +419,36 @@ pub fn update_settings<R: Runtime>(
 ) -> Result<SettingsReadResult, String> {
     let paths = state.resolve_paths(&app)?;
     let path = paths.settings_jsonc();
-    if patch.show_hidden.is_none() && patch.by_rule.is_none() && patch.chart.is_none() {
-        let (value, error) = match read_settings_from(&path) {
-            Ok(value) => (value, None),
-            Err(err) => (None, Some(err)),
-        };
-        return Ok(SettingsReadResult {
-            path: path.display().to_string(),
-            value,
-            error,
-        });
-    }
-    let fields = patch_fields(&path, &patch);
     #[cfg(desktop)]
-    {
-        let guard = state.watcher.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(watcher) = guard.as_ref() {
-            for (key, value) in &fields {
-                watcher
+    let guard = state.watcher.lock().unwrap_or_else(|e| e.into_inner());
+    #[cfg(desktop)]
+    let watcher = guard.as_ref();
+
+    apply_settings_patch(
+        &path,
+        &patch,
+        |bytes| {
+            #[cfg(desktop)]
+            if let Some(w) = watcher {
+                w.record_self_write(bytes);
+            }
+            #[cfg(not(desktop))]
+            let _ = bytes;
+        },
+        |key, value| {
+            #[cfg(desktop)]
+            if let Some(w) = watcher {
+                return w
                     .update_jsonc_field(key, value)
-                    .map_err(|e| format!("failed to update settings.jsonc: {e}"))?;
+                    .map(|_| ())
+                    .map_err(|e| format!("failed to update settings.jsonc: {e}"));
             }
-        } else {
-            for (key, value) in &fields {
-                app_paths::jsonc::update_file(&path, key, value)
-                    .map_err(|e| format!("failed to update settings.jsonc: {e}"))?;
-            }
-        }
-    }
-    #[cfg(not(desktop))]
-    {
-        for (key, value) in &fields {
             app_paths::jsonc::update_file(&path, key, value)
-                .map_err(|e| format!("failed to update settings.jsonc: {e}"))?;
-        }
-    }
-    let (value, error) = match read_settings_from(&path) {
-        Ok(value) => (value, None),
-        Err(err) => (None, Some(err)),
-    };
-    Ok(SettingsReadResult {
-        path: path.display().to_string(),
-        value,
-        error,
-    })
+                .map(|_| ())
+                .map_err(|e| format!("failed to update settings.jsonc: {e}"))
+        },
+    )?;
+    Ok(settings_result(&path))
 }
 
 #[tauri::command]
@@ -441,6 +474,7 @@ pub fn update_local_state<R: Runtime>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     struct TestDir(PathBuf);
@@ -511,6 +545,100 @@ mod tests {
         std::fs::write(secrets.join(SESSION_FILE), b"{not-json-secret-value").unwrap();
         let err = read_session_from(&secrets).err().unwrap();
         assert!(!err.contains("secret-value"));
+    }
+
+    #[test]
+    fn settings_initial_creation_writes_all_keys_once() {
+        let dir = TestDir::new("create-settings");
+        let path = dir.path().join("settings.jsonc");
+        let patch = SettingsPatch {
+            show_hidden: Some(true),
+            by_rule: None,
+            chart: Some(ChartMode::Hour),
+        };
+        let mut created_bytes: Option<Vec<u8>> = None;
+        let update_calls = std::cell::Cell::new(0);
+
+        apply_settings_patch(
+            &path,
+            &patch,
+            |bytes| created_bytes = Some(bytes.to_vec()),
+            |_, _| {
+                update_calls.set(update_calls.get() + 1);
+                Ok(())
+            },
+        )
+        .unwrap();
+
+        assert_eq!(update_calls.get(), 0);
+        let raw = std::fs::read(&path).unwrap();
+        assert_eq!(created_bytes.as_deref(), Some(raw.as_slice()));
+        let value = app_paths::jsonc::parse_value(&raw).unwrap();
+        assert_eq!(value["schemaVersion"], json!(SETTINGS_SCHEMA_VERSION));
+        assert_eq!(value["showHidden"], json!(true));
+        assert_eq!(value["byRule"], json!(true));
+        assert_eq!(value["chart"], json!("hour"));
+        let parsed = read_settings_from(&path).unwrap().unwrap();
+        assert_eq!(
+            parsed,
+            SettingsFile {
+                schema_version: SETTINGS_SCHEMA_VERSION,
+                show_hidden: true,
+                by_rule: true,
+                chart: ChartMode::Hour,
+            }
+        );
+    }
+
+    #[test]
+    fn settings_update_preserves_comments() {
+        let dir = TestDir::new("settings-comments");
+        let path = dir.path().join("settings.jsonc");
+        let original = concat!(
+            "// header comment\n",
+            "{\n",
+            "  /* block comment */\n",
+            "  \"schemaVersion\": 1,\n",
+            "  \"showHidden\": false, // inline comment\n",
+            "  \"byRule\": true,\n",
+            "  \"chart\": \"day\",\n",
+            "}\n",
+        );
+        std::fs::write(&path, original).unwrap();
+        let created = std::cell::Cell::new(false);
+        let patch = SettingsPatch {
+            show_hidden: Some(true),
+            by_rule: None,
+            chart: None,
+        };
+
+        apply_settings_patch(
+            &path,
+            &patch,
+            |_| created.set(true),
+            |key, value| {
+                app_paths::jsonc::update_file(&path, key, value)
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
+            },
+        )
+        .unwrap();
+
+        assert!(!created.get());
+        let updated = std::fs::read_to_string(&path).unwrap();
+        assert!(updated.contains("// header comment"));
+        assert!(updated.contains("/* block comment */"));
+        assert!(updated.contains("// inline comment"));
+        let parsed = read_settings_from(&path).unwrap().unwrap();
+        assert_eq!(
+            parsed,
+            SettingsFile {
+                schema_version: SETTINGS_SCHEMA_VERSION,
+                show_hidden: true,
+                by_rule: true,
+                chart: ChartMode::Day,
+            }
+        );
     }
 
     #[test]

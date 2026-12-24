@@ -34,7 +34,7 @@
     if (isTauri()) {
       void (async () => {
         await session.hydrate();
-        if (session.error) ui.toast('保存場所へ移行できませんでした', 'error');
+        if (session.error) ui.toast(session.error, 'error');
         await Promise.all([usagePrefs.hydrate(), events.hydrate(), hydrateServerMoveState()]);
         // Move legacy server address (:8090) to (:8100/offsave) once session is hydrated.
         await moveLegacyServer();

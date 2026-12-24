@@ -71,3 +71,7 @@ jobs:
           job: desktop-check
           app: offsave
           project-path: app
+      # The app crate is outside the root workspace, so run its tests here.
+      - if: runner.os == 'Linux'
+        run: cargo test --locked --lib
+        working-directory: app/src-tauri
