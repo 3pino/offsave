@@ -8,6 +8,10 @@ publish = false
 # ワークスペース（ルートの Cargo.toml）からは除外している。webkit2gtk などが必要なので単独でビルドする
 [workspace]
 
+# シンボル表を消して、配布物を小さくする（panic の本文と場所は残る。関数名は出ない）
+[profile.release]
+strip = true
+
 [lib]
 name = "offsave_app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
