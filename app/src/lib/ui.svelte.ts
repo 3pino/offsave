@@ -2,7 +2,7 @@ import { TabUi } from '@3pino/app-kit-web/shell';
 
 export type Tab = 'home' | 'rules' | 'events' | 'settings';
 /** 設定の中のサブ画面 */
-export type SettingsSub = 'protection' | 'android' | 'devices' | 'hidden' | 'pause' | 'friends';
+export type SettingsSub = 'protection' | 'android' | 'devices' | 'hidden' | 'pause' | 'friends' | 'diag';
 
 /** 画面の状態: トースト・確認・いまのタブ・戻る操作で閉じる層（土台の TabUi）と、設定のサブ画面。 */
 class Ui extends TabUi<Tab> {

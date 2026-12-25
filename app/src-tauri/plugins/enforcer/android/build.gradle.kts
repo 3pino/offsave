@@ -46,6 +46,8 @@ dependencies {
     implementation(project(":tauri-plugin-pinohub"))
     // Shizuku で、Android の設定を付ける（tauri-kit。画面の「直す」）
     implementation(project(":tauri-plugin-shizuku"))
+    // Diagnostic logs and native crash/section hooks (tauri-kit)
+    implementation(project(":tauri-plugin-diag"))
     testImplementation("junit:junit:${versions.getProperty("junit")}")
     // JVM の試験では Android の org.json が使えないので、同じ API の実装を入れる
     testImplementation("org.json:json:${versions.getProperty("json")}")

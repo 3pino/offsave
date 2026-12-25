@@ -22,6 +22,35 @@ import java.util.concurrent.TimeUnit
  * 切れたら間隔を空けて再接続する。接続できなくても、最後に受け取った方針で制限は続く。
  * pinohub 経由の返事が 2 回続けて来なければ、しばらく自分の WebSocket に戻る。
  */
+/** Emits disconnect logs only when leaving a connected state or when the failure reason kind changes. */
+internal class DisconnectLogGate {
+  private var lastReason: String? = null
+
+  fun shouldLog(wasConnected: Boolean, reasonKind: String): Boolean {
+    val emit = wasConnected || lastReason != reasonKind
+    lastReason = reasonKind
+    return emit
+  }
+
+  fun onConnected() {
+    lastReason = null
+  }
+}
+
+/** Logs a connect failure without exception message text and returns the safe error label. */
+internal fun recordConnectFailure(error: Throwable): String {
+  val kind = exceptionType(error)
+  dev.threepino.diag.NativeLog.w("link", "connect failed: $kind")
+  return kind
+}
+
+/** Logs a policy apply failure without exception message text and returns the safe error label. */
+internal fun recordPolicyFailure(error: Throwable): String {
+  val kind = exceptionType(error)
+  dev.threepino.diag.NativeLog.w("link", "failed to apply policy: $kind")
+  return "方針を読めません: $kind"
+}
+
 class Link(private val agent: Agent) {
   companion object {
     const val HEARTBEAT_MS = 60_000L
@@ -53,6 +82,7 @@ class Link(private val agent: Agent) {
   @Volatile private var via = Via.NONE
   /** サーバーとやり取りできている（自分の WebSocket か、pinohub 経由）。 */
   val connected: Boolean get() = via == Via.PINOHUB || socketOpen
+  val viaName: String get() = via.name.lowercase()
   @Volatile var lastError: String? = null
     private set
   @Volatile var lastPolicyAt = 0L
@@ -61,6 +91,7 @@ class Link(private val agent: Agent) {
   private var running = false
   private var backoff = 2_000L
   private var connecting = false
+  private val disconnectLogGate = DisconnectLogGate()
   private val pendingReports = ArrayList<JSONObject>()
   private val sentLabels = HashSet<String>()
 
@@ -86,6 +117,7 @@ class Link(private val agent: Agent) {
     handler.post {
       if (running) return@post
       running = true
+      dev.threepino.diag.NativeLog.i("link", "started")
       step()
       handler.postDelayed(tick, HEARTBEAT_MS)
     }
@@ -94,6 +126,7 @@ class Link(private val agent: Agent) {
   /** 止める。`bye` を送るのは、利用者が意図して止めるときだけ。 */
   fun stop(bye: Boolean) {
     handler.post {
+      if (running) dev.threepino.diag.NativeLog.i("link", "stopped bye=$bye")
       running = false
       handler.removeCallbacksAndMessages(null)
       val msg = JSONObject().put("type", "bye")
@@ -162,18 +195,20 @@ class Link(private val agent: Agent) {
     if (via == Via.PINOHUB && upWaiting >= 0 && now - upWaitingSince > UP_ANSWER_MS) {
       upMisses++
       if (upMisses >= 2) {
-        offPinohub("Pinohub 経由の返事が来ません")
+        offPinohub("Pinohub 経由の返事が来ません", "no_answer")
         return false
       }
     }
     val ref = ++upRef
     if (!sendHeartbeat { sendUp(JSONObject(it), ref) }) {
-      offPinohub(lastError ?: "Pinohub に送れません")
+      offPinohub(lastError ?: "Pinohub に送れません", "send_failed")
       return false
     }
     if (via != Via.PINOHUB) {
       via = Via.PINOHUB
       lastError = null
+      disconnectLogGate.onConnected()
+      dev.threepino.diag.NativeLog.i("link", "connected via=pinohub")
       closeSocket()
     }
     if (upWaiting < 0) upWaitingSince = now
@@ -200,13 +235,14 @@ class Link(private val agent: Agent) {
   }
 
   /** pinohub 経由がうまくいかない。しばらく自分の WebSocket を使う。 */
-  private fun offPinohub(why: String) {
+  private fun offPinohub(why: String, logKind: String) {
     leavePinohub()
     upWaiting = -1
     upMisses = 0
     agent.tracker.onDisconnected()
     pinohubOffUntil = SystemClock.elapsedRealtime() + UP_OFF_MS
     lastError = why
+    dev.threepino.diag.NativeLog.w("link", "pinohub fallback: $logKind")
     connect()
   }
 
@@ -233,7 +269,7 @@ class Link(private val agent: Agent) {
         "error" -> {
           val message = data.optString("message")
           // 送ったものへのエラー（トークンが違う・別のユーザー）は、自分の WebSocket で確認し直す
-          if (ref >= 0 && via == Via.PINOHUB) offPinohub(message) else lastError = message
+          if (ref >= 0 && via == Via.PINOHUB) offPinohub(message, "server_error") else lastError = message
         }
       }
     }
@@ -263,7 +299,7 @@ class Link(private val agent: Agent) {
         .apply { prefs.devUser?.takeIf { it.isNotEmpty() }?.let { header("x-dev-user", it) } }
         .build()
     } catch (e: Exception) {
-      lastError = e.message
+      lastError = recordConnectFailure(e)
       connecting = false
       return
     }
@@ -280,6 +316,8 @@ class Link(private val agent: Agent) {
           via = Via.SOCKET
           lastError = null
           backoff = 2_000L
+          disconnectLogGate.onConnected()
+          dev.threepino.diag.NativeLog.i("link", "connected via=socket")
           sendHeartbeat { webSocket.send(it) }
         }
       }
@@ -289,27 +327,41 @@ class Link(private val agent: Agent) {
       }
 
       override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-        handler.post { onLost(webSocket, "閉じられました（$code）") }
+        handler.post { onLost(webSocket, "閉じられました（$code）", "closed_$code") }
       }
 
       override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+        val reasonKind: String
         val why = when (response?.code) {
-          401 -> "このデバイスの登録が外れています（削除された可能性があります。設定の「連携を解除する」のあと、もう一度接続してください）"
-          null -> t.message ?: t.javaClass.simpleName
-          else -> "HTTP ${response.code}"
+          401 -> {
+            reasonKind = "http_401"
+            "このデバイスの登録が外れています（削除された可能性があります。設定の「連携を解除する」のあと、もう一度接続してください）"
+          }
+          null -> {
+            reasonKind = exceptionType(t)
+            t.message ?: reasonKind
+          }
+          else -> {
+            reasonKind = "http_${response.code}"
+            "HTTP ${response.code}"
+          }
         }
-        handler.post { onLost(webSocket, why) }
+        handler.post { onLost(webSocket, why, reasonKind) }
       }
     })
   }
 
-  private fun onLost(ws: WebSocket, why: String) {
+  private fun onLost(ws: WebSocket, why: String, reasonKind: String) {
     if (ws !== socket) return
+    val wasConnected = socketOpen || via == Via.SOCKET
     socket = null
     socketOpen = false
     if (via == Via.SOCKET) via = Via.NONE
     connecting = false
     lastError = why
+    if (disconnectLogGate.shouldLog(wasConnected, reasonKind)) {
+      dev.threepino.diag.NativeLog.w("link", "disconnected: $reasonKind")
+    }
     sentLabels.clear() // 届いたか分からないので、つながったときにもう一度送る
     agent.tracker.onDisconnected()
     if (!running) return
@@ -433,7 +485,7 @@ class Link(private val agent: Agent) {
       lastPolicyAt = System.currentTimeMillis()
       agent.onPolicy()
     } catch (e: Exception) {
-      lastError = "方針を読めません: ${e.message}"
+      lastError = recordPolicyFailure(e)
     }
   }
 }

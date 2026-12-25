@@ -8,6 +8,16 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-    if (Prefs(context).configured) AgentService.start(context)
+    Diag.init(context)
+    val configured = Prefs(context).configured
+    dev.threepino.diag.NativeLog.i("boot", "received action=${intent.action} configured=$configured")
+    if (configured) {
+      try {
+        AgentService.start(context)
+      } catch (e: Exception) {
+        logDiagError("boot", "failed to start AgentService", e)
+        throw e
+      }
+    }
   }
 }

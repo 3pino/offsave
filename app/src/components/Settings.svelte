@@ -8,9 +8,13 @@
   import Users from '@lucide/svelte/icons/users';
   import Button from '@3pino/ui-kit-web/Button.svelte';
   import Section from '@3pino/ui-kit-web/Section.svelte';
+  import Select from '@3pino/ui-kit-web/Select.svelte';
   import SettingRow from '@3pino/ui-kit-web/SettingRow.svelte';
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
   import UpdateSettings from '@3pino/app-kit-web/updater/UpdateSettings.svelte';
+  import DiagnosticsPage from '@3pino/app-kit-web/diag/DiagnosticsPage.svelte';
+  import DiagnosticsRow from '@3pino/app-kit-web/diag/DiagnosticsRow.svelte';
+  import { buildDiagContext } from '../lib/diagContext';
   import { errorText } from '../lib/errors';
   import { clock } from '../lib/format';
   import { parseTime, WEEK_LABELS } from '../lib/limits';
@@ -18,6 +22,7 @@
   import { protection } from '../lib/protection.svelte';
   import { session, unlinkDevice } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
+  import { usagePrefs } from '../lib/usagePrefs.svelte';
   import type { Updater } from '@3pino/app-kit-web/updater';
   import type { UserSettings } from '../lib/types';
   import AndroidSettings from './AndroidSettings.svelte';
@@ -68,6 +73,7 @@
   });
 
   const changed = $derived(settings !== null && parseTime(boundary) !== settings.day_boundary_min);
+  const weekOptions = WEEK_LABELS.map((w, i) => ({ value: i, label: `${w}曜日` }));
 
   async function saveSettings(next: UserSettings) {
     busy = true;
@@ -97,6 +103,18 @@
   });
   watchSubSlide(() => ui.settingsSub, (s) => (s ? 1 : 0));
   const closeSub = () => (ui.settingsSub = null);
+
+  function diagContext(): [string, string][] {
+    return buildDiagContext({
+      isAndroid,
+      serverUrl: session.saved?.serverUrl ?? null,
+      hasSession: session.saved !== null,
+      sessionError: session.error,
+      usagePrefsError: usagePrefs.error,
+      protectionIncomplete: protection.incomplete,
+      ns: protection.ns,
+    });
+  }
 
   async function unlink() {
     const ok = await ui.confirm({
@@ -133,6 +151,8 @@
   <SettingsPauseApps onback={closeSub} />
 {:else if ui.settingsSub === 'friends'}
   <Friends onback={closeSub} />
+{:else if ui.settingsSub === 'diag'}
+  <DiagnosticsPage onback={closeSub} context={diagContext} notify={(text, kind, action) => ui.toast(text, kind, action)} />
 {:else}
 <Page title="設定" header={false}>
   <Section title="アカウント">
@@ -175,12 +195,10 @@
           <Button variant="primary" disabled={busy} onclick={() => saveSettings({ ...settings!, timezone: settings!.timezone.trim() })}>保存</Button>
         </div>
       </label>
-      <label class="field">
+      <div class="field">
         <span class="field-label">週の始まり</span>
-        <select class="input week" value={settings.week_start} disabled={busy} onchange={(e) => saveSettings({ ...settings!, week_start: Number(e.currentTarget.value) })}>
-          {#each WEEK_LABELS as w, i (i)}<option value={i}>{w}曜日</option>{/each}
-        </select>
-      </label>
+        <Select class="week" label="週の始まり" value={settings.week_start} options={weekOptions} disabled={busy} onchange={(v) => void saveSettings({ ...settings!, week_start: v })} />
+      </div>
       <p class="muted small">タイムゾーンと 1 日の始まりの変更は、友達に通知されます。週の始まりは、週の合計と棒グラフの表示にのみ使います。</p>
     {/if}
   </Section>
@@ -188,6 +206,7 @@
   <!-- バージョンは一番下。新しい版や、うまくいかなかったときだけ、その状態と操作を出す（「最新です」はトーストで表示する） -->
   <Section title="アプリについて">
     <UpdateSettings {updater} appName="Offsave" notify={(text) => ui.toast(text)} />
+    <DiagnosticsRow onclick={() => (ui.settingsSub = 'diag')} />
   </Section>
 </Page>
 {/if}
@@ -196,7 +215,7 @@
   .time {
     width: 130px;
   }
-  .week {
+  .field :global(.week) {
     width: 130px;
   }
 </style>

@@ -13,7 +13,7 @@ import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.Log
+import dev.threepino.diag.NativeLog
 
 /**
  * 「enabled_accessibility_services」（コロン区切りの `パッケージ/クラス`）の読み書き。
@@ -90,7 +90,6 @@ object PausePlan {
  */
 class Pause(private val agent: Agent) {
   companion object {
-    private const val TAG = "offsave-pause"
     private const val ENABLED = "enabled_accessibility_services"
     private const val ENABLED_FLAG = "accessibility_enabled"
     private const val TICK_MS = 700L
@@ -155,8 +154,10 @@ class Pause(private val agent: Agent) {
     prefs.pauseStartedAt = System.currentTimeMillis()
     if (!write { ServiceList.without(it, context.packageName, serviceClass) }) {
       prefs.pausePackage = null
+      NativeLog.w("pause", "failed to begin pause")
       return
     }
+    NativeLog.i("pause", "started")
     // 一時停止・再開は、友達に通知しない（対象のアプリは友達が決めていて、ハートビートの paused で状態は見える）
     startLoop(pkg, prefs.pauseStartedAt)
   }
@@ -235,7 +236,7 @@ class Pause(private val agent: Agent) {
       }
       lastQuery = now
     } catch (e: Exception) {
-      Log.w(TAG, "前面を読めません", e)
+      logDiagWarning("pause", "failed to read foreground app", e)
     }
     if (fg == null && unknownSince == 0L) unknownSince = now
     if (fg != null) unknownSince = 0
@@ -253,7 +254,7 @@ class Pause(private val agent: Agent) {
         try {
           Settings.Secure.putInt(context.contentResolver, ENABLED_FLAG, 1)
         } catch (e: Exception) {
-          Log.w(TAG, "accessibility_enabled を戻せません", e)
+          logDiagWarning("pause", "failed to restore accessibility_enabled", e)
         }
       } else {
         // 戻せなかった。続けて試す（状態は残す）
@@ -263,6 +264,7 @@ class Pause(private val agent: Agent) {
     }
     if (canRestore) restoringUntil = SystemClock.elapsedRealtime() + 10_000L
     prefs.pausePackage = null
+    NativeLog.i("pause", "ended restored=$canRestore")
     // 戻せなかったとき（権限が無い）だけは、監視が外れたままなので、友達に通知する
     if (!canRestore) {
       agent.link.report("protection_paused", "監視を戻せませんでした（設定の書き込みの権限がありません）")
@@ -279,10 +281,10 @@ class Pause(private val agent: Agent) {
     Settings.Secure.putString(cr, ENABLED, next)
     true
   } catch (e: SecurityException) {
-    Log.w(TAG, "設定を書けません", e)
+    logDiagWarning("pause", "cannot write secure setting", e)
     false
   } catch (e: Exception) {
-    Log.w(TAG, "設定を書けません", e)
+    logDiagWarning("pause", "cannot write secure setting", e)
     false
   }
 }

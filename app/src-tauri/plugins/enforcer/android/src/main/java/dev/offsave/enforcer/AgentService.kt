@@ -47,6 +47,7 @@ class AgentService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    Diag.init(this)
     val notification = Notices.serviceNotification(this)
     if (Build.VERSION.SDK_INT >= 34) {
       startForeground(Notices.SERVICE_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -56,11 +57,13 @@ class AgentService : Service() {
 
     val agent = Agent.get(this)
     if (!agent.prefs.configured) {
+      dev.threepino.diag.NativeLog.i("agent-service", "stopped: not configured")
       stopSelf()
       return START_NOT_STICKY
     }
     if (!running) {
       running = true
+      dev.threepino.diag.NativeLog.i("agent-service", "started")
       registerReceiver(
         screenReceiver,
         IntentFilter().apply {
@@ -78,6 +81,7 @@ class AgentService : Service() {
   override fun onDestroy() {
     if (running) {
       running = false
+      dev.threepino.diag.NativeLog.i("agent-service", "stopped")
       runCatching { unregisterReceiver(screenReceiver) }
       // 意図した停止（clear）は plugin 側で bye を送る。ここは OS に止められた場合もあるので bye は送らない
       Agent.get(this).stop(bye = false)
