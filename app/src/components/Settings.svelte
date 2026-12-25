@@ -8,6 +8,7 @@
   import Users from '@lucide/svelte/icons/users';
   import Button from '@3pino/ui-kit-web/Button.svelte';
   import Section from '@3pino/ui-kit-web/Section.svelte';
+  import Select from '@3pino/ui-kit-web/Select.svelte';
   import SettingRow from '@3pino/ui-kit-web/SettingRow.svelte';
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
   import UpdateSettings from '@3pino/app-kit-web/updater/UpdateSettings.svelte';
@@ -68,6 +69,7 @@
   });
 
   const changed = $derived(settings !== null && parseTime(boundary) !== settings.day_boundary_min);
+  const weekOptions = WEEK_LABELS.map((w, i) => ({ value: i, label: `${w}曜日` }));
 
   async function saveSettings(next: UserSettings) {
     busy = true;
@@ -175,12 +177,10 @@
           <Button variant="primary" disabled={busy} onclick={() => saveSettings({ ...settings!, timezone: settings!.timezone.trim() })}>保存</Button>
         </div>
       </label>
-      <label class="field">
+      <div class="field">
         <span class="field-label">週の始まり</span>
-        <select class="input week" value={settings.week_start} disabled={busy} onchange={(e) => saveSettings({ ...settings!, week_start: Number(e.currentTarget.value) })}>
-          {#each WEEK_LABELS as w, i (i)}<option value={i}>{w}曜日</option>{/each}
-        </select>
-      </label>
+        <Select class="week" label="週の始まり" value={settings.week_start} options={weekOptions} disabled={busy} onchange={(v) => void saveSettings({ ...settings!, week_start: v })} />
+      </div>
       <p class="muted small">タイムゾーンと 1 日の始まりの変更は、友達に通知されます。週の始まりは、週の合計と棒グラフの表示にのみ使います。</p>
     {/if}
   </Section>
@@ -196,7 +196,7 @@
   .time {
     width: 130px;
   }
-  .week {
+  .field :global(.week) {
     width: 130px;
   }
 </style>
