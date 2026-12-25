@@ -15,7 +15,7 @@ class BootReceiver : BroadcastReceiver() {
       try {
         AgentService.start(context)
       } catch (e: Exception) {
-        dev.threepino.diag.NativeLog.e("boot", "failed to start AgentService", e)
+        logDiagError("boot", "failed to start AgentService", e)
         throw e
       }
     }

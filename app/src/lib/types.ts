@@ -186,6 +186,7 @@ export interface NativeStatus {
   notifications: boolean;
   serviceRunning: boolean;
   connected: boolean;
+  via?: string;
   lastError: string | null;
   lastPolicyAt: Ms;
   unlockUntil: Ms;

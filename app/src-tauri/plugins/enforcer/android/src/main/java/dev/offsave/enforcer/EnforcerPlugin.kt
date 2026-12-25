@@ -110,6 +110,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     )
     o.put("serviceRunning", AgentService.running)
     o.put("connected", a.link.connected)
+    o.put("via", a.link.viaName)
     o.put("lastError", a.link.lastError ?: JSONObject.NULL)
     o.put("lastPolicyAt", a.link.lastPolicyAt)
     o.put("unlockUntil", a.tracker.unlockUntil(now))

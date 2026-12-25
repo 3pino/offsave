@@ -236,7 +236,7 @@ class Pause(private val agent: Agent) {
       }
       lastQuery = now
     } catch (e: Exception) {
-      NativeLog.w("pause", "failed to read foreground app", e)
+      logDiagWarning("pause", "failed to read foreground app", e)
     }
     if (fg == null && unknownSince == 0L) unknownSince = now
     if (fg != null) unknownSince = 0
@@ -254,7 +254,7 @@ class Pause(private val agent: Agent) {
         try {
           Settings.Secure.putInt(context.contentResolver, ENABLED_FLAG, 1)
         } catch (e: Exception) {
-          NativeLog.w("pause", "failed to restore accessibility_enabled", e)
+          logDiagWarning("pause", "failed to restore accessibility_enabled", e)
         }
       } else {
         // 戻せなかった。続けて試す（状態は残す）
@@ -281,10 +281,10 @@ class Pause(private val agent: Agent) {
     Settings.Secure.putString(cr, ENABLED, next)
     true
   } catch (e: SecurityException) {
-    NativeLog.w("pause", "cannot write secure setting", e)
+    logDiagWarning("pause", "cannot write secure setting", e)
     false
   } catch (e: Exception) {
-    NativeLog.w("pause", "cannot write secure setting", e)
+    logDiagWarning("pause", "cannot write secure setting", e)
     false
   }
 }

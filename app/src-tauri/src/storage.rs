@@ -174,7 +174,7 @@ pub fn cleanup_secret_temps(paths: &AppPaths) {
     let _ = app_paths::fs::cleanup_stale_temps(&paths.secrets_dir(), Duration::ZERO);
 }
 
-fn read_session_from(secrets_dir: &Path) -> Result<Option<SavedSession>, String> {
+pub(crate) fn read_session_from(secrets_dir: &Path) -> Result<Option<SavedSession>, String> {
     let path = secrets_dir.join(SESSION_FILE);
     let bytes = match std::fs::read(&path) {
         Ok(b) => b,
@@ -185,6 +185,31 @@ fn read_session_from(secrets_dir: &Path) -> Result<Option<SavedSession>, String>
     serde_json::from_slice::<SavedSession>(&bytes)
         .map(Some)
         .map_err(|_| "session file is invalid JSON".to_string())
+}
+
+/// Strips userinfo, query parameters, and fragments from an HTTP(S) server URL
+/// so diagnostic context never includes credentials or tokens.
+#[cfg(any(desktop, test))]
+pub(crate) fn sanitize_server_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let (scheme, rest) = trimmed.split_once("://")?;
+    let scheme_lower = scheme.to_ascii_lowercase();
+    if scheme_lower != "http" && scheme_lower != "https" {
+        return None;
+    }
+    let without_query = rest.split(['?', '#']).next()?;
+    let (authority, path) = match without_query.find('/') {
+        Some(idx) => (&without_query[..idx], &without_query[idx..]),
+        None => (without_query, ""),
+    };
+    let host_port = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, hp)| hp);
+    if host_port.is_empty() {
+        return None;
+    }
+    let clean_path = if path == "/" { "" } else { path };
+    Some(format!("{scheme_lower}://{host_port}{clean_path}"))
 }
 
 fn write_session_to(secrets_dir: &Path, session: &SavedSession) -> Result<(), String> {
@@ -669,5 +694,21 @@ mod tests {
         assert_eq!(merged["eventsSeenAt"], json!(100));
         assert_eq!(merged["futureKey"], json!("keep"));
         assert_eq!(merged["serverMoveFailedAt"], Value::Null);
+    }
+
+    #[test]
+    fn sanitize_server_url_strips_userinfo_query_and_fragment() {
+        assert_eq!(
+            sanitize_server_url("https://alice:secret@example.com:8443/offsave?token=abc#frag")
+                .as_deref(),
+            Some("https://example.com:8443/offsave")
+        );
+        assert_eq!(
+            sanitize_server_url("HTTP://host:8100/").as_deref(),
+            Some("http://host:8100")
+        );
+        assert_eq!(sanitize_server_url("file:///etc/passwd"), None);
+        assert_eq!(sanitize_server_url("not a url"), None);
+        assert_eq!(sanitize_server_url("https://user:pass@/path"), None);
     }
 }

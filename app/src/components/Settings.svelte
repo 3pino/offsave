@@ -14,6 +14,7 @@
   import UpdateSettings from '@3pino/app-kit-web/updater/UpdateSettings.svelte';
   import DiagnosticsPage from '@3pino/app-kit-web/diag/DiagnosticsPage.svelte';
   import DiagnosticsRow from '@3pino/app-kit-web/diag/DiagnosticsRow.svelte';
+  import { buildDiagContext } from '../lib/diagContext';
   import { errorText } from '../lib/errors';
   import { clock } from '../lib/format';
   import { parseTime, WEEK_LABELS } from '../lib/limits';
@@ -21,6 +22,7 @@
   import { protection } from '../lib/protection.svelte';
   import { session, unlinkDevice } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
+  import { usagePrefs } from '../lib/usagePrefs.svelte';
   import type { Updater } from '@3pino/app-kit-web/updater';
   import type { UserSettings } from '../lib/types';
   import AndroidSettings from './AndroidSettings.svelte';
@@ -103,29 +105,15 @@
   const closeSub = () => (ui.settingsSub = null);
 
   function diagContext(): [string, string][] {
-    const entries: [string, string][] = [
-      ['プラットフォーム', isAndroid ? 'android' : 'desktop'],
-      ['ログイン', session.saved ? 'あり' : 'なし'],
-    ];
-    const ns = protection.ns;
-    if (ns) {
-      entries.push(
-        ['監視', protection.incomplete ? '要対応' : '正常'],
-        ['常駐サービス', String(ns.serviceRunning)],
-        ['接続', String(ns.connected)],
-        ['ユーザー補助', String(ns.accessibility)],
-        ['デバイス管理者', String(ns.deviceAdmin)],
-        ['電池の最適化', ns.batteryUnrestricted ? '対象外' : '制限あり'],
-        ['通知', String(ns.notifications)],
-        ['設定の書き込み', String(ns.canWriteSecure)],
-        ['使用状況アクセス', String(ns.usageAccess)],
-        ['一時停止中', String(ns.paused)],
-        ['一時停止対象数', String(ns.pauseApps)],
-        ['ルール数', String(ns.ruleCount)],
-      );
-      if (ns.lastError) entries.push(['直近エラー', ns.lastError]);
-    }
-    return entries;
+    return buildDiagContext({
+      isAndroid,
+      serverUrl: session.saved?.serverUrl ?? null,
+      hasSession: session.saved !== null,
+      sessionError: session.error,
+      usagePrefsError: usagePrefs.error,
+      protectionIncomplete: protection.incomplete,
+      ns: protection.ns,
+    });
   }
 
   async function unlink() {

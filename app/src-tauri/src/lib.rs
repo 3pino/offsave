@@ -35,10 +35,20 @@ fn build_diag_config() -> DiagConfig {
                 use tauri::Manager;
                 let storage_state = ctx.app.state::<storage::StorageState>();
                 if let Ok(paths) = storage_state.resolve_paths(ctx.app) {
-                    lines.push(format!(
-                        "session_file_exists: {}",
-                        paths.secrets_dir().join(storage::SESSION_FILE).is_file()
-                    ));
+                    let session_exists = paths.secrets_dir().join(storage::SESSION_FILE).is_file();
+                    lines.push(format!("session_file_exists: {session_exists}"));
+                    if session_exists {
+                        match storage::read_session_from(&paths.secrets_dir()) {
+                            Ok(Some(session)) => {
+                                lines.push("session_readable: true".into());
+                                if let Some(url) = storage::sanitize_server_url(&session.server_url) {
+                                    lines.push(format!("server_url: {url}"));
+                                }
+                            }
+                            Ok(None) => {}
+                            Err(_) => lines.push("session_readable: false".into()),
+                        }
+                    }
                     lines.push(format!(
                         "settings_file_exists: {}",
                         paths.settings_jsonc().is_file()
