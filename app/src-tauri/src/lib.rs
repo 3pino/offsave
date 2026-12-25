@@ -92,6 +92,10 @@ pub fn run() {
         // Desktop updater (updater and process plugins). No-op on Android.
         .with_updater();
 
+    // Developer CLI (`3pino-works dev offsave`): local IPC for this user only. Not built into Android.
+    #[cfg(any(windows, target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_dev::init(storage::APP_ID));
+
     #[cfg(desktop)]
     let builder = match desktop_paths {
         Some(ref paths) => builder.with_window_state_at(paths.window_state_json()),

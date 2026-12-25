@@ -56,6 +56,19 @@ npx tauri android build --debug --target x86_64 --apk       # 実機（arm64）�
 cd ../pino-works-server && PINO_DEV=1 PINO_DATA_DIR=/tmp/pino-dev cargo run -p pino-works-server
 ```
 
+## 開発者 CLI
+
+起動中のデスクトップ版（Windows・Linux）は、Pinohub の `3pino-works` コマンドで操作できます（コマンドの説明は [Pinohub の docs/dev-cli.md](https://github.com/3pino/pinohub/blob/main/docs/dev-cli.md)）。Android 版には入っていません。
+
+```sh
+3pino-works dev offsave screenshot offsave.png
+3pino-works dev offsave dom '.shell-main' --text
+3pino-works dev offsave mobile on
+3pino-works dev offsave eval 'document.title'
+```
+
+アプリの起動中は、同じデバイスの同じ利用者が動かす他のプログラムも、アプリを操作して内容（友達の利用状況を含む）を取得できます。
+
 ## 更新の仕組み
 
 - **Android**: アプリの「設定」の一番下の「バージョン」が、GitHub の最新リリースを見て、APK を取ってインストーラーを開く。新しい版があると、トーストと「設定」の点で知らせる。APK はリリースの鍵で署名してあり、Android のインストーラーが「入っているアプリと同じ鍵」でないと入れない（ダウンロード元もこのリポジトリのリリースに限る）。
