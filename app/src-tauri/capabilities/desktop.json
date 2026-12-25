@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop",
-  "description": "デスクトップ版のアプリの更新",
+  "description": "デスクトップ版のアプリの更新と、開発者 CLI",
   "platforms": ["linux", "windows"],
   "windows": ["main"],
-  "permissions": ["updater:default", "process:allow-restart"]
+  "permissions": ["dev:default", "updater:default", "process:allow-restart"]
 }

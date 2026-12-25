@@ -37,6 +37,8 @@ tauri-plugin-diag = { git = "https://github.com/3pino/tauri-kit", tag = "v0.12.2
 # アプリ自身の更新（デスクトップ）。Android は apk-updater で APK を取って入れる。
 # 登録は tauri-kit の with_updater だが、権限（updater:default など）を見つけるために、直接の依存にも置く
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+# 開発者 CLI（3pino-works dev offsave）。デスクトップのみ
+tauri-plugin-dev = { git = "https://github.com/3pino/tauri-kit", tag = "v0.12.2" }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 

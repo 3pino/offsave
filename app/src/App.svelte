@@ -48,6 +48,25 @@
     };
   });
 
+  // Developer CLI bridge (Windows and Linux). The Android build leaves the module out.
+  onMount(() => {
+    let active = true;
+    let stop: (() => void) | undefined;
+    if (import.meta.env.TAURI_ENV_PLATFORM !== 'android' && isTauri() && !isAndroid()) {
+      void import('@3pino/app-kit-web/dev')
+        .then(({ startDevCliBridge }) => startDevCliBridge({ mobile: ui }))
+        .then((unlisten) => {
+          if (active) stop = unlisten;
+          else unlisten();
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+      stop?.();
+    };
+  });
+
   // 画面の高さ・拡大の止め・右クリックのメニュー・更新の確認・外部リンク・開発者ツール（Ctrl+Shift+I・F12）・
   // 戻る操作（Alt+←・Android の戻るボタン。開いているダイアログ・サブ画面を 1 つずつ閉じ、そのあとホームへ）・確認の取り消し
   startAppShell({
