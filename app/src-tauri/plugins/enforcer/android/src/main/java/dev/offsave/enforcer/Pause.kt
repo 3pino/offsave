@@ -114,7 +114,7 @@ class Pause(private val agent: Agent) {
   /** 戻した直後、サービスがつながり直すまでの間は、監視が外れたとは見せない。 */
   @Volatile private var restoringUntil = 0L
 
-  /** 友達に送る「一時停止中」。外している間と、戻した直後のつなぎ直しの間。 */
+  /** 友達に送る「一時停止中」。外している間と、戻した直後の再接続の間。 */
   val pausedFlag: Boolean
     get() = activePackage != null || (agent.guard == null && SystemClock.elapsedRealtime() < restoringUntil)
 

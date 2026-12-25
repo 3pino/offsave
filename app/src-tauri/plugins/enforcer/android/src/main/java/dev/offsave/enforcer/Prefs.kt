@@ -32,7 +32,7 @@ class Prefs(context: Context) {
     get() = sp.getBoolean("guard_settings", true)
     set(v) = sp.edit().putBoolean("guard_settings", v).apply()
 
-  /** この時刻まで、設定画面の見張りを止める（権限の設定の案内で、アプリ自身が設定画面を開くとき）。 */
+  /** この時刻まで、設定画面の監視を止める（権限の設定の案内で、アプリ自身が設定画面を開くとき）。 */
   var setupUntil: Long
     get() = sp.getLong("setup_until", 0)
     set(v) = sp.edit().putLong("setup_until", v).apply()
