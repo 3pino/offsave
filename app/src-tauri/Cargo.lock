@@ -2735,7 +2735,7 @@ dependencies = [
 
 [[package]]
 name = "offsave-app"
-version = "0.3.20-beta.1"
+version = "0.3.20-beta.2"
 dependencies = [
  "serde",
  "serde_json",
