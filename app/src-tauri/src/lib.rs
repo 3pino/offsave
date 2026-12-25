@@ -4,6 +4,50 @@ use tauri_kit::{
     platform::{PlatformInfo, DEFAULT_GLOBAL_NAME},
     BuilderExt,
 };
+use tauri_plugin_diag::DiagConfig;
+
+fn build_diag_config() -> DiagConfig {
+    DiagConfig::new("offsave", "Offsave", env!("CARGO_PKG_VERSION"))
+        .server_url(|ctx| {
+            tauri_plugin_pinohub::get_server(ctx.app)
+                .ok()
+                .map(|s| s.url)
+                .filter(|u| !u.is_empty())
+        })
+        .android_notification_channels(vec![
+            "service".into(),
+            "grace".into(),
+            "unlock".into(),
+            "limit".into(),
+            "protection".into(),
+            "protection_pause".into(),
+            "connection".into(),
+            "devices".into(),
+            "rules".into(),
+            "friendship".into(),
+            "other".into(),
+        ])
+        .context(|ctx| {
+            let mut lines = Vec::new();
+            lines.push(format!("logs_dir_ready: {}", ctx.logs_dir.is_some()));
+            #[cfg(desktop)]
+            {
+                use tauri::Manager;
+                let storage_state = ctx.app.state::<storage::StorageState>();
+                if let Ok(paths) = storage_state.resolve_paths(ctx.app) {
+                    lines.push(format!(
+                        "session_file_exists: {}",
+                        paths.secrets_dir().join(storage::SESSION_FILE).is_file()
+                    ));
+                    lines.push(format!(
+                        "settings_file_exists: {}",
+                        paths.settings_jsonc().is_file()
+                    ));
+                }
+            }
+            Some(lines.join("\n"))
+        })
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -34,6 +78,7 @@ pub fn run() {
             storage::update_local_state,
         ])
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_diag::init(build_diag_config()))
         // Desktop updater (updater and process plugins). No-op on Android.
         .with_updater();
 

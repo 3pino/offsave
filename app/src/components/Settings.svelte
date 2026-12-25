@@ -12,6 +12,8 @@
   import SettingRow from '@3pino/ui-kit-web/SettingRow.svelte';
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
   import UpdateSettings from '@3pino/app-kit-web/updater/UpdateSettings.svelte';
+  import DiagnosticsPage from '@3pino/app-kit-web/diag/DiagnosticsPage.svelte';
+  import DiagnosticsRow from '@3pino/app-kit-web/diag/DiagnosticsRow.svelte';
   import { errorText } from '../lib/errors';
   import { clock } from '../lib/format';
   import { parseTime, WEEK_LABELS } from '../lib/limits';
@@ -100,6 +102,32 @@
   watchSubSlide(() => ui.settingsSub, (s) => (s ? 1 : 0));
   const closeSub = () => (ui.settingsSub = null);
 
+  function diagContext(): [string, string][] {
+    const entries: [string, string][] = [
+      ['プラットフォーム', isAndroid ? 'android' : 'desktop'],
+      ['ログイン', session.saved ? 'あり' : 'なし'],
+    ];
+    const ns = protection.ns;
+    if (ns) {
+      entries.push(
+        ['監視', protection.incomplete ? '要対応' : '正常'],
+        ['常駐サービス', String(ns.serviceRunning)],
+        ['接続', String(ns.connected)],
+        ['ユーザー補助', String(ns.accessibility)],
+        ['デバイス管理者', String(ns.deviceAdmin)],
+        ['電池の最適化', ns.batteryUnrestricted ? '対象外' : '制限あり'],
+        ['通知', String(ns.notifications)],
+        ['設定の書き込み', String(ns.canWriteSecure)],
+        ['使用状況アクセス', String(ns.usageAccess)],
+        ['一時停止中', String(ns.paused)],
+        ['一時停止対象数', String(ns.pauseApps)],
+        ['ルール数', String(ns.ruleCount)],
+      );
+      if (ns.lastError) entries.push(['直近エラー', ns.lastError]);
+    }
+    return entries;
+  }
+
   async function unlink() {
     const ok = await ui.confirm({
       title: '連携を解除しますか？',
@@ -135,6 +163,8 @@
   <SettingsPauseApps onback={closeSub} />
 {:else if ui.settingsSub === 'friends'}
   <Friends onback={closeSub} />
+{:else if ui.settingsSub === 'diag'}
+  <DiagnosticsPage onback={closeSub} context={diagContext} notify={(text, kind, action) => ui.toast(text, kind, action)} />
 {:else}
 <Page title="設定" header={false}>
   <Section title="アカウント">
@@ -188,6 +218,7 @@
   <!-- バージョンは一番下。新しい版や、うまくいかなかったときだけ、その状態と操作を出す（「最新です」はトーストで表示する） -->
   <Section title="アプリについて">
     <UpdateSettings {updater} appName="Offsave" notify={(text) => ui.toast(text)} />
+    <DiagnosticsRow onclick={() => (ui.settingsSub = 'diag')} />
   </Section>
 </Page>
 {/if}

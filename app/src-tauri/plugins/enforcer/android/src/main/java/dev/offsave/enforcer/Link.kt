@@ -86,6 +86,7 @@ class Link(private val agent: Agent) {
     handler.post {
       if (running) return@post
       running = true
+      dev.threepino.diag.NativeLog.i("link", "started")
       step()
       handler.postDelayed(tick, HEARTBEAT_MS)
     }
@@ -94,6 +95,7 @@ class Link(private val agent: Agent) {
   /** 止める。`bye` を送るのは、利用者が意図して止めるときだけ。 */
   fun stop(bye: Boolean) {
     handler.post {
+      if (running) dev.threepino.diag.NativeLog.i("link", "stopped bye=$bye")
       running = false
       handler.removeCallbacksAndMessages(null)
       val msg = JSONObject().put("type", "bye")
@@ -174,6 +176,7 @@ class Link(private val agent: Agent) {
     if (via != Via.PINOHUB) {
       via = Via.PINOHUB
       lastError = null
+      dev.threepino.diag.NativeLog.i("link", "connected via=pinohub")
       closeSocket()
     }
     if (upWaiting < 0) upWaitingSince = now
@@ -207,6 +210,7 @@ class Link(private val agent: Agent) {
     agent.tracker.onDisconnected()
     pinohubOffUntil = SystemClock.elapsedRealtime() + UP_OFF_MS
     lastError = why
+    dev.threepino.diag.NativeLog.w("link", "pinohub fallback: $why")
     connect()
   }
 
@@ -264,6 +268,7 @@ class Link(private val agent: Agent) {
         .build()
     } catch (e: Exception) {
       lastError = e.message
+      dev.threepino.diag.NativeLog.w("link", "connect failed", e)
       connecting = false
       return
     }
@@ -280,6 +285,7 @@ class Link(private val agent: Agent) {
           via = Via.SOCKET
           lastError = null
           backoff = 2_000L
+          dev.threepino.diag.NativeLog.i("link", "connected via=socket")
           sendHeartbeat { webSocket.send(it) }
         }
       }
@@ -310,6 +316,7 @@ class Link(private val agent: Agent) {
     if (via == Via.SOCKET) via = Via.NONE
     connecting = false
     lastError = why
+    dev.threepino.diag.NativeLog.w("link", "disconnected: $why")
     sentLabels.clear() // 届いたか分からないので、つながったときにもう一度送る
     agent.tracker.onDisconnected()
     if (!running) return
@@ -434,6 +441,7 @@ class Link(private val agent: Agent) {
       agent.onPolicy()
     } catch (e: Exception) {
       lastError = "方針を読めません: ${e.message}"
+      dev.threepino.diag.NativeLog.w("link", "failed to apply policy", e)
     }
   }
 }

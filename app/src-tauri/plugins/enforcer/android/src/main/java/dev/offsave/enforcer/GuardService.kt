@@ -82,6 +82,8 @@ class GuardService : AccessibilityService() {
   }
 
   override fun onServiceConnected() {
+    Diag.init(this)
+    dev.threepino.diag.NativeLog.i("guard-service", "connected")
     val agent = Agent.get(this)
     agent.attachGuard(this)
     // 設定の済んだデバイスなら、通信のサービスも動かす
@@ -101,12 +103,14 @@ class GuardService : AccessibilityService() {
   override fun onInterrupt() {}
 
   override fun onUnbind(intent: Intent?): Boolean {
+    dev.threepino.diag.NativeLog.i("guard-service", "unbound")
     main.removeCallbacks(pollBrowser)
     Agent.get(this).detachGuard(this)
     return super.onUnbind(intent)
   }
 
   override fun onDestroy() {
+    dev.threepino.diag.NativeLog.i("guard-service", "destroyed")
     Agent.get(this).detachGuard(this)
     super.onDestroy()
   }

@@ -47,6 +47,10 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
   /** 重い命令（アプリ一覧・アイコン）は画面のスレッドではやらず、ここで 1 つずつやる（入力やスクロールを止めない）。 */
   private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "offsave-worker").apply { isDaemon = true } }
 
+  init {
+    Diag.init(activity)
+  }
+
   @Command
   fun configure(invoke: Invoke) {
     val args = invoke.parseArgs(ConfigureArgs::class.java)
@@ -57,6 +61,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     prefs.token = args.token
     prefs.userId = args.userId
     prefs.guardSettings = args.guardSettings
+    dev.threepino.diag.NativeLog.i("enforcer", "configured")
     AgentService.start(activity)
     invoke.resolve(statusObject())
   }
@@ -64,6 +69,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
   /** 連携を解除する（友達に「終了」を送ってから、設定と記録を消す）。 */
   @Command
   fun clear(invoke: Invoke) {
+    dev.threepino.diag.NativeLog.i("enforcer", "cleared")
     agent.pause.restoreNow()
     agent.stop(bye = true)
     AgentService.stop(activity)

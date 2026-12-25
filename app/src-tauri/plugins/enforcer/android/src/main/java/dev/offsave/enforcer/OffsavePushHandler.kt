@@ -12,6 +12,7 @@ import dev.threepino.pinohub.Push
  */
 class OffsavePushHandler : PinohubHandler {
   override fun onPush(context: Context, push: Push) {
+    Diag.init(context)
     if (push.app != "offsave") return
     val prefs = Prefs(context)
     // ログアウト中は受けない
