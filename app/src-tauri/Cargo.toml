@@ -21,7 +21,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # devtools: 配布版でも、Ctrl+Shift+I（F12）で開発者ツールを開けるようにする
-tauri = { version = "2", features = ["devtools"] }
+tauri = { version = "2.13", features = ["devtools"] }
 # 外部リンクを、OS の既定のブラウザーで開く
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
