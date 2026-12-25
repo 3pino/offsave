@@ -131,7 +131,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
 
   /**
    * このアプリの Android の設定の、項目に直接飛ぶ（「アプリ情報」は経由しない）。
-   * 設定画面の見張りは止めない（ここの画面には無効化のボタンが無い）。開けたかを `opened` で返す。
+   * 設定画面の監視は止めない（ここの画面には無効化のボタンが無い）。開けたかを `opened` で返す。
    */
   @Command
   fun openAndroidSetting(invoke: Invoke) {

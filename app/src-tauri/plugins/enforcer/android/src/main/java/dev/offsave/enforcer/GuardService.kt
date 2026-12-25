@@ -115,7 +115,7 @@ class GuardService : AccessibilityService() {
     super.onDestroy()
   }
 
-  // ---- 設定画面の見張り ----
+  // ---- 設定画面の監視 ----
 
   private fun checkAppInfo(agent: Agent) {
     if (!agent.prefs.guardSettings) return

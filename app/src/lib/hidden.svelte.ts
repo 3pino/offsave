@@ -10,7 +10,7 @@ import { ui } from './ui.svelte';
  */
 const LEGACY_KEY = 'offsave.hiddenUsage';
 
-/** サーバーが全員で 1 つだけ持つ一覧。すぐ画面に反映し、送ったあとはサーバーの答えに合わせる */
+/** サーバーが全員で 1 つだけ持つ一覧。すぐ画面に反映し、送ったあとはサーバーの応答に合わせる */
 class SharedKeys {
   keys = $state.raw<string[]>([]);
   /** 変更の送信中は、古い状態で上書きしない */
