@@ -56,8 +56,8 @@ class PauseTest {
   private val pay = setOf("jp.ne.paypay.android.app")
   private val ignored = setOf("com.android.systemui")
 
-  private fun next(fg: String?, screenOn: Boolean = true, elapsed: Long = 10_000, unknown: Long = 0) =
-    PausePlan.next(fg, "jp.ne.paypay.android.app", pay, ignored, screenOn, elapsed, unknown)
+  private fun next(fg: String?, screenOn: Boolean = true, elapsed: Long = 10_000, unknown: Long = 0, held: Boolean = true) =
+    PausePlan.next(fg, "jp.ne.paypay.android.app", pay, ignored, screenOn, elapsed, unknown, held)
 
   @Test
   fun keepsWhileTheAppIsInFront() {
@@ -91,7 +91,14 @@ class PauseTest {
     val both = pay + "jp.co.rakuten.pay"
     assertEquals(
       PausePlan.Step.Keep("jp.co.rakuten.pay"),
-      PausePlan.next("jp.co.rakuten.pay", "jp.ne.paypay.android.app", both, ignored, true, 1_000, 0),
+      PausePlan.next("jp.co.rakuten.pay", "jp.ne.paypay.android.app", both, ignored, true, 1_000, 0, true),
     )
+  }
+
+  @Test
+  fun endsWhenTheServiceNoLongerHoldsTheProcess() {
+    // 使用が制限されたときなど。対象のアプリが前面でも戻す
+    assertEquals(PausePlan.Step.End, next("jp.ne.paypay.android.app", held = false))
+    assertEquals(PausePlan.Step.End, next("com.android.systemui", held = false))
   }
 }

@@ -51,7 +51,6 @@ export function buildDiagContext(input: DiagContextInput): [string, string][] {
       ['デバイス管理者', String(ns.deviceAdmin)],
       ['電池の最適化', ns.batteryUnrestricted ? '対象外' : '制限あり'],
       ['通知', String(ns.notifications)],
-      ['データセーバー', ns.dataSaver],
       ['設定の書き込み', String(ns.canWriteSecure)],
       ['使用状況アクセス', String(ns.usageAccess)],
       ['一時停止中', String(ns.paused)],

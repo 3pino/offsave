@@ -142,7 +142,7 @@ class Agent private constructor(context: Context) {
     configured = prefs.configured,
     connected = guard != null,
     enabled = accessibilityEnabled(),
-    paused = pause.activePackage != null,
+    paused = pause.pausedFlag,
   )
 
   private fun accessibilityEnabled(): Boolean {
@@ -191,6 +191,8 @@ class Agent private constructor(context: Context) {
       overlay?.hideAll()
       overlay = null
     }
+    // 監視が外れると前面のアプリは分からないので、区間を閉じる（一時停止中は、使用状況で追い続ける）
+    if (pause.activePackage == null) tracker.onForeground(null, now())
     // 監視が外れたことを、次のハートビートを待たずに伝える（サーバーが状態の変化から友達に通知する）
     link.heartbeatNow()
     // プロセスを保持していた接続が無くなるので、常駐サービスを開始する

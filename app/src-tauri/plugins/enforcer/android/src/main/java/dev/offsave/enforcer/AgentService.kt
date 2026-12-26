@@ -1,5 +1,6 @@
 package dev.offsave.enforcer
 
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
@@ -41,7 +42,23 @@ class AgentService : Service() {
     /** 前景になってから [ready] を呼ぶ。できなければ false。メインのスレッドで呼ぶ。 */
     fun whenRunning(context: Context, ready: (Boolean) -> Unit) = gate.whenRunning({ tryStart(context) }, ready)
 
-    /** Android 12 以降は、電池の最適化から除外していないと、バックグラウンドから開始できないことがある。 */
+    /** Android の設定で、電池の使用が「制限」になっている。 */
+    fun restricted(context: Context): Boolean =
+      Build.VERSION.SDK_INT >= 28 && context.getSystemService(ActivityManager::class.java).isBackgroundRestricted
+
+    /**
+     * 常駐サービスが前景で、プロセスを保持している。制限の間の `startForeground` は例外なしで無視されるので、
+     * システムが持つサービスの状態で確認する。
+     */
+    fun holds(context: Context): Boolean {
+      if (restricted(context)) return false
+      // 非推奨だが、自分のアプリのサービスは返る
+      @Suppress("DEPRECATION")
+      val services = context.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
+      return services.any { it.service.className == AgentService::class.java.name && it.foreground }
+    }
+
+    /** Android 12 以降は、Accessibility が接続していないと、電池の最適化から除外していないアプリはバックグラウンドから開始できない。 */
     private fun tryStart(context: Context): Boolean = try {
       start(context)
       startFailed = false
@@ -94,9 +111,17 @@ class AgentService : Service() {
       finish()
       return START_NOT_STICKY
     }
+    // 制限の間は、例外なしで前景にならない。そのまま一時停止が残ると監視が戻らなくなるので、すぐ戻す
+    val held = holds(this)
+    if (!held) {
+      dev.threepino.diag.NativeLog.w("agent-service", "not in the foreground")
+      gate.stopped()
+      gate.failed()
+      agent.pause.restoreNow()
+    }
     agent.start()
     // 一時停止の開始を待っていれば、ここで Accessibility を外す
-    gate.started()
+    if (held) gate.started()
     update()
     return START_STICKY
   }
@@ -106,7 +131,8 @@ class AgentService : Service() {
     val reason = Agent.get(this).keepReason()
     if (reason == null) {
       finish()
-    } else if (reason != shown) {
+    } else if (reason != shown && gate.running) {
+      // 前景でないときに通知を出すと、サービスが終わっても残る
       shown = reason
       getSystemService(NotificationManager::class.java)
         .notify(Notices.SERVICE_ID, Notices.serviceNotification(this, reason))

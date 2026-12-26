@@ -186,8 +186,6 @@ export interface NativeStatus {
   notifications: boolean;
   /** 常駐サービス（監視の停止の通知）が動作中 */
   serviceRunning: boolean;
-  /** データセーバー。`allowed` はオンで、このアプリは例外 */
-  dataSaver: 'off' | 'allowed' | 'restricted';
   connected: boolean;
   via?: string;
   lastError: string | null;

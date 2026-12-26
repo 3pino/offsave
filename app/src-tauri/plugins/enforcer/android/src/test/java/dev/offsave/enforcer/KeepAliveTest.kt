@@ -30,18 +30,24 @@ class KeepAliveTest {
     var canStart = true
     var front = "pay.app"
     var canRemove = true
+    var restricted = false
+    var held = true
+    var removedFor: String? = null
 
     val starter = PauseBegin(
+      restricted = { restricted },
       whenRunning = { ready ->
         gate.whenRunning({
           events.add("start service")
           canStart
         }, ready)
       },
+      held = { held },
       later = { _, run -> timers.add(run) },
       stillFront = { it == front },
       remove = {
         events.add("remove accessibility")
+        removedFor = it
         canRemove
       },
       release = { events.add("release") },
@@ -116,6 +122,43 @@ class KeepAliveTest {
   }
 
   @Test
+  fun accessibilityStaysWhileBackgroundUseIsRestricted() {
+    val p = Rig()
+    p.restricted = true
+    p.starter.begin("pay.app")
+    p.gate.started()
+    assertFalse(p.removed)
+    assertEquals(listOf("warn"), p.events)
+  }
+
+  @Test
+  fun accessibilityStaysWhenTheServiceIsNotActuallyInTheForeground() {
+    // startForeground が、例外なしで無視された場合
+    val p = Rig()
+    p.held = false
+    p.starter.begin("pay.app")
+    p.gate.started()
+    assertFalse(p.removed)
+    assertEquals(listOf("start service", "warn", "release"), p.events)
+
+    // すでに動いているサービスでも、外す前に確かめる
+    p.events.clear()
+    p.starter.begin("pay.app")
+    assertEquals(listOf("warn", "release"), p.events)
+  }
+
+  @Test
+  fun switchingToAnotherPauseAppWhileWaitingStartsForThatApp() {
+    val p = Rig()
+    p.starter.begin("pay.app")
+    p.front = "wallet.app"
+    p.starter.begin("wallet.app")
+    p.gate.started()
+    assertEquals("wallet.app", p.removedFor)
+    assertEquals(listOf("start service", "remove accessibility"), p.events)
+  }
+
+  @Test
   fun theServiceIsReleasedWhenAccessibilityCannotBeRemoved() {
     val p = Rig()
     p.canRemove = false
@@ -138,13 +181,5 @@ class KeepAliveTest {
     assertEquals("監視を一時停止中", Notices.serviceText(KeepReason.PAUSED).first)
     assertEquals("Accessibility が無効", Notices.serviceText(KeepReason.DISABLED).first)
     assertEquals("Accessibility が未接続", Notices.serviceText(KeepReason.NOT_CONNECTED).first)
-  }
-
-  @Test
-  fun dataSaverStates() {
-    // ConnectivityManager.RESTRICT_BACKGROUND_STATUS_*（1: 無効、2: 例外、3: 有効）
-    assertEquals("off", SettingsWatch.dataSaver(1))
-    assertEquals("allowed", SettingsWatch.dataSaver(2))
-    assertEquals("restricted", SettingsWatch.dataSaver(3))
   }
 }

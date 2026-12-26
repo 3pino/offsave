@@ -30,6 +30,11 @@
     <application>
         <!-- Accessibility が接続していない間（一時停止中・無効の間）、サーバーとの接続を保つ常駐サービス
              （友達どうしの合意の上で、利用状況を共有する用途） -->
+        <!-- 一時停止中にプロセスが終わっても、Accessibility を戻すアラームを受ける -->
+        <receiver
+            android:name="dev.offsave.enforcer.PauseAlarm"
+            android:exported="false" />
+
         <service
             android:name="dev.offsave.enforcer.AgentService"
             android:exported="false"

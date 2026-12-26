@@ -23,8 +23,7 @@ class Protection {
     if (!n) return false;
     // 友達が決めたアプリがあるのに、一時停止の準備（権限）が無いと、そのアプリを使う前に Accessibility を手で切ることになる
     const pauseReady = n.pauseApps === 0 || (n.canWriteSecure && n.usageAccess);
-    const dataReady = n.dataSaver !== 'restricted';
-    return !((n.accessibility || n.paused) && n.deviceAdmin && n.batteryUnrestricted && n.notifications && dataReady && pauseReady);
+    return !((n.accessibility || n.paused) && n.deviceAdmin && n.batteryUnrestricted && n.notifications && pauseReady);
   }
 
   async refresh() {

@@ -111,7 +111,6 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
         activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
     )
     o.put("serviceRunning", AgentService.running)
-    o.put("dataSaver", a.watch.dataSaver())
     o.put("connected", a.link.connected)
     o.put("via", a.link.viaName)
     o.put("lastError", a.link.lastError ?: JSONObject.NULL)
