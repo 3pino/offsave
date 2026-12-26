@@ -28,24 +28,24 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 # 共通の定型（単一インスタンス・更新の登録・デバイスの事実・開発者ツール）。https://github.com/3pino/tauri-kit
-tauri-kit = { git = "https://github.com/3pino/tauri-kit", tag = "v0.14.0" }
+tauri-kit = { git = "https://github.com/3pino/tauri-kit", tag = "v0.15.0" }
 # pinohub からのメッセージの受け口（Android）と、診断ログ送信先のサーバー URL 取得（PC・Android）
-tauri-plugin-pinohub = { git = "https://github.com/3pino/tauri-kit", tag = "v0.14.0" }
+tauri-plugin-pinohub = { git = "https://github.com/3pino/tauri-kit", tag = "v0.15.0" }
 # 診断ログ（記録・秘密除去・プレビュー・保存・共有・サーバー送信）
-tauri-plugin-diag = { git = "https://github.com/3pino/tauri-kit", tag = "v0.14.0" }
+tauri-plugin-diag = { git = "https://github.com/3pino/tauri-kit", tag = "v0.15.0" }
 # 更新の前に保存して終了し（Android は保存のみ）、元の状態で開き直す
-tauri-plugin-update-restart = { git = "https://github.com/3pino/tauri-kit", tag = "v0.14.0" }
+tauri-plugin-update-restart = { git = "https://github.com/3pino/tauri-kit", tag = "v0.15.0" }
 
 # アプリ自身の更新（デスクトップ）。Android は apk-updater で APK を取って入れる。
 # 登録は tauri-kit の with_updater だが、権限（updater:default など）を見つけるために、直接の依存にも置く
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 # 開発者 CLI（3pino-works dev offsave）。デスクトップのみ
-tauri-plugin-dev = { git = "https://github.com/3pino/tauri-kit", tag = "v0.14.0" }
+tauri-plugin-dev = { git = "https://github.com/3pino/tauri-kit", tag = "v0.15.0" }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
 [target.'cfg(target_os = "android")'.dependencies]
 tauri-plugin-enforcer = { path = "plugins/enforcer" }
-tauri-plugin-apk-updater = { git = "https://github.com/3pino/tauri-kit", tag = "v0.14.0" }
+tauri-plugin-apk-updater = { git = "https://github.com/3pino/tauri-kit", tag = "v0.15.0" }
 # Shizuku で、Android の設定を確認して付ける（画面の「直す」）
-tauri-plugin-shizuku = { git = "https://github.com/3pino/tauri-kit", tag = "v0.14.0" }
+tauri-plugin-shizuku = { git = "https://github.com/3pino/tauri-kit", tag = "v0.15.0" }
