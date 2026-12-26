@@ -61,7 +61,7 @@ cd ../pino-works-server && PINO_DEV=1 PINO_DATA_DIR=/tmp/pino-dev cargo run -p p
 - PC: 環境変数 `PINOHUB_SERVER_URL=http://127.0.0.1:8100` を付けて起動する。
 - Android: Pinohub のサーバーを開発用のサーバーに切り替える（全アプリが切り替わる。エミュレーターからは `http://10.0.2.2:8100`）。
 
-開発ビルドの最初の画面には、開発モードのユーザー名の欄がある。Android では空にする（Pinohub の接続は、開発モードの既定のユーザーになる）。
+`npx tauri dev`・`npx tauri android dev` の最初の画面には、開発モードのユーザー名の欄がある。Android では空にする（Pinohub の接続は、開発モードの既定のユーザーになる）。
 
 ## 開発者 CLI
 

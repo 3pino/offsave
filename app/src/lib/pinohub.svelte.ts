@@ -12,10 +12,6 @@ export function offsaveAddress(server: string): string {
   return `${server.replace(/\/+$/, '')}/offsave`;
 }
 
-export function sameAddress(a: string, b: string): boolean {
-  return a.replace(/\/+$/, '').toLowerCase() === b.replace(/\/+$/, '').toLowerCase();
-}
-
 export class Pinohub {
   /** Pinohub の最後の返事（まだ無ければ null） */
   server = $state.raw<PinohubServer | null>(null);

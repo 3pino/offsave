@@ -1,5 +1,5 @@
 //! Android enforcer plugin. Accessibility Service monitors the foreground app to enforce limits,
-//! and the foreground service connects to the server WebSocket for heartbeats and usage reporting.
+//! and the Kotlin agent sends heartbeats and usage through Pinohub.
 //! Most commands pass straight through to Kotlin; `files_dir` is called from Rust to resolve the
 //! app's unified 3pino-works storage root on Android.
 
