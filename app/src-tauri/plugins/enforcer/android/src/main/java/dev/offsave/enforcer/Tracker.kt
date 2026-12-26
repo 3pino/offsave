@@ -58,8 +58,6 @@ class Tracker(private val store: StateStore) {
   private var inflightSegments = 0
   private var inflightPages = 0
   private var inflightUnlocks = 0
-  var lastEventId: String? = null
-    private set
 
   /** いま前面のアプリ（画面オフ・不明は null）。 */
   val currentKey: String? get() = open?.key
@@ -93,7 +91,6 @@ class Tracker(private val store: StateStore) {
       }
       o.optJSONObject("graces")?.let { g -> g.keys().forEach { graces[it] = g.getLong(it) } }
       localUnlockMax = o.optLong("local_unlock_max", 0)
-      lastEventId = o.optString("last_event_id", "").takeIf { it.isNotEmpty() }
     } catch (_: Exception) {
       // 壊れた保存は捨てる（制限は次の方針で戻る）
     }
@@ -114,7 +111,6 @@ class Tracker(private val store: StateStore) {
         JSONObject().put("reason", it.reason).put("started_at", it.startedAt).put("until", it.until)
       }),
     )
-    lastEventId?.let { o.put("last_event_id", it) }
     store.save(o.toString())
   }
 
@@ -134,11 +130,6 @@ class Tracker(private val store: StateStore) {
     val dayStart = logicalDay(p.serverTime, p.clock).start - DAY_MS
     segments.removeAll { it.end < dayStart }
     persist()
-  }
-
-  @Synchronized
-  fun noteEvent(id: String) {
-    lastEventId = id
   }
 
   // ---- 前面のアプリ ----

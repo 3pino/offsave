@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { isConnectionError } from '../lib/api';
   import { errorText } from '../lib/errors';
   import { session } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
@@ -7,6 +8,7 @@
   import DeviceList from './DeviceList.svelte';
   import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import ServerState from './ServerState.svelte';
 
   // 自分のデバイスの一覧。削除すると、友達に通知される
   let { onback, onunlink }: { onback: () => void; onunlink: () => void } = $props();
@@ -20,7 +22,7 @@
     try {
       status = await api.status(saved.userId);
     } catch (e) {
-      ui.toast(errorText(e), 'error');
+      if (!isConnectionError(e)) ui.toast(errorText(e), 'error');
     }
   }
 
@@ -54,6 +56,6 @@
     <DeviceList devices={status.devices} currentId={saved.deviceId} onremove={remove} />
     <p class="muted small">削除したデバイスは、もう友達から見えなくなります。友達も、あなたのデバイスを削除できます。</p>
   {:else}
-    <Loader center />
+    <ServerState><Loader center /></ServerState>
   {/if}
 </Page>

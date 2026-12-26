@@ -4,10 +4,13 @@ import {
 } from '@3pino/app-kit-web/core/configFile';
 import { getItem, setItem } from '@3pino/app-kit-web/core/storage';
 import { Api, ApiError } from './api';
+import { connection } from './connection.svelte';
+import { pinohub } from './pinohub.svelte';
 import { tauriStorageBackend, type StorageBackend } from './storageBackend';
 
 /** Connection and device credentials for this device (persisted in `secrets/session.json`). */
 export interface Saved {
+  /** The server address last used. Pinohub decides where to connect; this is the fallback while it gives none. */
   serverUrl: string;
   devUser: string | null;
   deviceId: string;
@@ -56,6 +59,9 @@ export function parseSaved(raw: string): Saved | undefined {
 
 export interface UnlinkDeps {
   deviceId: string;
+  /** The account this device is registered with, and the account of the server connected now. */
+  userId: string;
+  currentUserId: () => Promise<string>;
   removeDevice: (id: string) => Promise<unknown>;
   clearNative: (() => Promise<unknown>) | null;
   clearSession: () => Promise<void>;
@@ -65,9 +71,14 @@ export interface UnlinkDeps {
  * Unlinks this device from the server and clears local credentials.
  * HTTP 404 means the device was already deleted remotely, so continue local cleanup.
  * Network and other errors abort before clearing local state.
+ * A server the device is not registered with (Pinohub's server was changed) also answers that the
+ * device does not exist, so unlinking there aborts: the restrictions must not end silently.
  */
 export async function unlinkDevice(deps: UnlinkDeps): Promise<void> {
   if (deps.deviceId) {
+    if ((await deps.currentUserId()) !== deps.userId) {
+      throw new Error('登録したサーバーではないため、解除できません');
+    }
     try {
       await deps.removeDevice(deps.deviceId);
     } catch (e) {
@@ -107,7 +118,7 @@ export class Session {
   }
 
   get api(): Api | null {
-    return this.saved ? new Api(this.saved.serverUrl, this.saved.devUser) : null;
+    return this.saved ? new Api(pinohub.base(this.saved.serverUrl), this.saved.devUser, connection.observe) : null;
   }
 
   /**

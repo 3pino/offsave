@@ -19,24 +19,18 @@ class DiagTest {
   private val logsDir: File get() = File(filesDir, "3pino-works/offsave/logs")
 
   @Test
-  fun policyAndConnectFailuresDoNotLeakExceptionMessage() {
+  fun policyFailuresDoNotLeakExceptionMessage() {
     NativeLog.initDir(logsDir)
     NativeLog.clear()
     val secretRule = "RULE_SECRET_NAME_DO_NOT_LOG"
-    val secretToken = "TOKEN_SECRET_VALUE_DO_NOT_LOG"
 
     val policyErr = recordPolicyFailure(JSONException("invalid value for rule=$secretRule"))
-    val connectErr = recordConnectFailure(IllegalArgumentException("Unexpected char in header x-device-token=$secretToken"))
 
     val log = NativeLog.read()
     assertTrue(log.contains("failed to apply policy: JSONException"))
-    assertTrue(log.contains("connect failed: IllegalArgumentException"))
     assertFalse(log.contains(secretRule))
-    assertFalse(log.contains(secretToken))
     assertFalse(policyErr.contains(secretRule))
-    assertFalse(connectErr.contains(secretToken))
     assertEquals("方針を読めません: JSONException", policyErr)
-    assertEquals("IllegalArgumentException", connectErr)
   }
 
   @Test
@@ -68,7 +62,7 @@ class DiagTest {
   }
 
   @Test
-  fun formatStateIncludesConnectionVia() {
+  fun formatStateIncludesTheRejection() {
     val state = Diag.formatState(
       configured = true,
       serviceRunning = true,
@@ -80,13 +74,13 @@ class DiagTest {
       usageAccess = false,
       paused = false,
       pauseAppsCount = 2,
-      connected = true,
-      via = "pinohub",
+      connected = false,
+      rejected = true,
       ruleCount = 4,
       policyAgeSec = 12L,
       lastError = null,
     )
-    assertTrue(state.contains("via=pinohub"))
+    assertTrue(state.contains("rejected=true"))
   }
 
   @Test

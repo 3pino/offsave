@@ -1,7 +1,7 @@
 //! File-backed storage for Offsave under the unified 3pino Works data folder:
 //! - `<app>/settings.jsonc`: user-editable display preferences (watched on desktop)
 //! - `<app>/secrets/session.json`: device session including token (`0700` dir / `0600` file on Unix)
-//! - `<app>/local/state.json`: device-local runtime state (`eventsSeenAt`, `serverMoveFailedAt`)
+//! - `<app>/local/state.json`: device-local runtime state (`eventsSeenAt`)
 //! - `<app>/local/window-state.json`: desktop window state (managed via `tauri-kit::with_window_state_at`)
 
 use std::io::ErrorKind;

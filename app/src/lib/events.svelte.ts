@@ -3,6 +3,7 @@ import {
   type LegacyValuePort,
 } from '@3pino/app-kit-web/core/configFile';
 import { getItem, setItem } from '@3pino/app-kit-web/core/storage';
+import { isConnectionError } from './api';
 import { session } from './session.svelte';
 import { tauriStorageBackend, type StorageBackend } from './storageBackend';
 import type { OffsaveEvent } from './types';
@@ -89,7 +90,8 @@ export class Events {
       this.items = await api.events(100);
       this.error = '';
     } catch (e) {
-      this.error = e instanceof Error ? e.message : String(e);
+      // 接続できないことは、接続の状態で表示する
+      this.error = isConnectionError(e) ? '' : e instanceof Error ? e.message : String(e);
     }
   }
 

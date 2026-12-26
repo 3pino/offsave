@@ -14,7 +14,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
-import org.json.JSONObject
 
 /**
  * プロセスに 1 つの本体。前面のアプリの追跡（[Tracker]）、サーバーとの通信（[Link]）、
@@ -402,12 +401,4 @@ class Agent private constructor(context: Context) {
     guard?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
   }
 
-  // ---- サーバーからのイベント ----
-
-  fun onEvent(event: JSONObject) {
-    tracker.noteEvent(event.getString("id"))
-    val user = event.getJSONObject("user")
-    if (user.getString("id") == prefs.userId) return // 自分のことは通知しない
-    Notices.friendEvent(context, event)
-  }
 }

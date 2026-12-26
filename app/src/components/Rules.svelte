@@ -6,6 +6,7 @@
   import Button from '@3pino/ui-kit-web/Button.svelte';
   import IconButton from '@3pino/ui-kit-web/IconButton.svelte';
   import Loader from '@3pino/ui-kit-web/Loader.svelte';
+  import { isConnectionError } from '../lib/api';
   import { errorText } from '../lib/errors';
   import { addDays, duration } from '../lib/format';
   import { limitText, ruleDisplayName, todayTotal, weekdayOfDate } from '../lib/limits';
@@ -17,6 +18,7 @@
   import Page from '@3pino/ui-kit-web/Page.svelte';
   import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
   import PersonHeading from './PersonHeading.svelte';
+  import ServerState from './ServerState.svelte';
   import RuleEditor from './RuleEditor.svelte';
 
   // ルールの画面。見出しで選んだ人（自分、または承認済みの友達）のルールを出す。
@@ -56,7 +58,7 @@
       names.learn(s.labels);
       status = s;
     } catch (e) {
-      ui.toast(errorText(e), 'error');
+      if (!isConnectionError(e)) ui.toast(errorText(e), 'error');
     }
   }
 
@@ -173,7 +175,7 @@
         {/each}
 
       {:else}
-        <Loader center />
+        <ServerState><Loader center /></ServerState>
       {/if}
     </section>
   </Page>

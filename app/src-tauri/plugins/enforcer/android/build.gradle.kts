@@ -39,8 +39,6 @@ val versions = Properties().apply { file("../../gradle-versions.properties").inp
 
 dependencies {
     implementation("androidx.core:core-ktx:${versions.getProperty("androidx.core")}")
-    // WebSocket クライアント（Android の標準ライブラリにはない）
-    implementation("com.squareup.okhttp3:okhttp:${versions.getProperty("okhttp")}")
     implementation(project(":tauri-android"))
     // pinohub が渡すメッセージの受け口（tauri-kit。プラグインの組み込みは tauri.settings.gradle）
     implementation(project(":tauri-plugin-pinohub"))

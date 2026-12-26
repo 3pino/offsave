@@ -178,7 +178,7 @@ object Notices {
     if (android.os.Build.VERSION.SDK_INT >= 33 &&
       context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) return
-    // WebSocket と pinohub の両方から届くので、同じイベントは 1 回だけ
+    // 再び届いても、同じイベントは 1 回だけ
     if (!firstTime(context, event.getString("id"))) return
     ensureChannels(context)
     val who = event.getJSONObject("user").getString("display_name")

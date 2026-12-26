@@ -16,18 +16,39 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** サーバーが断った理由（`not_tailnet` など）。`no_route` は、そのアドレスに Offsave が無い */
+    public reason: string | null = null,
   ) {
     super(message);
   }
 }
+
+/** 接続できないことによる失敗（サーバーまで届かない、サーバー側の問題）。画面の接続の状態で表示する */
+export function isConnectionError(e: unknown): e is ApiError {
+  if (!(e instanceof ApiError)) return false;
+  const { status, reason } = e;
+  if (status === 0 || status === 401 || status >= 500) return true;
+  return (status === 403 && reason !== null) || (status === 404 && reason === 'no_route');
+}
+
+/** 1 回のやり取りの結果を受け取る。接続の失敗ならそのエラー、サーバーとやり取りできたら null */
+export type Observe = (error: ApiError | null) => void;
+
+const UNREACHABLE = 'サーバーに接続できません';
 
 /** サーバーの REST（/api）。認証は Tailscale が行うので、ヘッダーは付けない（開発モードのときだけ X-Dev-User）。 */
 export class Api {
   constructor(
     public base: string,
     public devUser: string | null = null,
+    private observe: Observe = () => {},
   ) {
     this.base = base.trim().replace(/\/+$/, '');
+  }
+
+  private fail(error: ApiError): ApiError {
+    this.observe(isConnectionError(error) ? error : null);
+    return error;
   }
 
   private async req<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -36,13 +57,15 @@ export class Api {
     if (this.devUser) headers['x-dev-user'] = this.devUser;
     let res: Response;
     try {
+      // 送信先が無い（Pinohub のサーバーが未設定）場合は送らない
+      if (!this.base) throw await Promise.resolve(new Error('no server'));
       res = await fetch(`${this.base}/api${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
       });
-    } catch (e) {
-      throw new ApiError(0, `サーバーに接続できません（${this.base}）: ${e instanceof Error ? e.message : e}`);
+    } catch {
+      throw this.fail(new ApiError(0, UNREACHABLE));
     }
     const text = await res.text();
     let json: unknown = null;
@@ -52,9 +75,13 @@ export class Api {
       /* 本文が JSON でない */
     }
     if (!res.ok) {
-      const message = (json as { message?: string } | null)?.message ?? `HTTP ${res.status}`;
-      throw new ApiError(res.status, message);
+      const info = json as { code?: string; message?: string; reason?: string } | null;
+      const message = info?.message ?? `HTTP ${res.status}`;
+      // このアプリのサーバーのエラーには `code` がある。無い 404 は、Offsave の無いサーバー
+      const reason = info?.reason ?? (res.status === 404 && !info?.code ? 'no_route' : null);
+      throw this.fail(new ApiError(res.status, message, reason));
     }
+    this.observe(null);
     return json as T;
   }
 
