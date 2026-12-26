@@ -1,6 +1,6 @@
 # 開発の手引き
 
-最終更新: v0.3.18
+最終更新: v0.3.21-beta.1
 
 Offsave の開発・リリースの手順です。利用・運用の説明は [README.md](README.md)、設計の決定事項は [development/design/overview.md](development/design/overview.md)にあります。
 

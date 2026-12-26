@@ -1,6 +1,6 @@
 # Offsave
 
-最終更新: v0.3.18
+最終更新: v0.3.21-beta.1
 
 [![CI](https://github.com/3pino/offsave/actions/workflows/ci.yml/badge.svg)](https://github.com/3pino/offsave/actions/workflows/ci.yml)
 
