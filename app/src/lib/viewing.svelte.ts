@@ -2,7 +2,7 @@ import { session } from './session.svelte';
 
 /**
  * ホーム・ルールで見ている人（自分、または承認済みの友達）。見出しの名前を押して切り替える。
- * 2 つの画面で同じ人を見る。保存しない（アプリを開き直すと自分に戻る）。
+ * 2 つの画面で同じ人を見る。保存しない（アプリを再起動すると自分に戻る）。
  */
 class Viewing {
   private who = $state.raw<{ id: string; name: string } | null>(null);

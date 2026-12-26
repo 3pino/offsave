@@ -5,6 +5,7 @@
   import { ui } from '../lib/ui.svelte';
   import type { DeviceInfo, UserStatus } from '../lib/types';
   import DeviceList from './DeviceList.svelte';
+  import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
 
   // 自分のデバイスの一覧。削除すると、友達に通知される
@@ -53,6 +54,6 @@
     <DeviceList devices={status.devices} currentId={saved.deviceId} onremove={remove} />
     <p class="muted small">削除したデバイスは、もう友達から見えなくなります。友達も、あなたのデバイスを削除できます。</p>
   {:else}
-    <p class="empty">読み込み中…</p>
+    <Loader center />
   {/if}
 </Page>

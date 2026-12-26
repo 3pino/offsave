@@ -30,11 +30,9 @@
   // Brought back after an update: the tab and the settings sub-page. Quitting for an update fires no `pagehide`, so a
   // pending preference is written before it.
   updateRestart.tabs(ui);
-  updateRestart.screen(
-    'settingsSub',
-    () => ui.settingsSub,
-    (sub) => (ui.settingsSub = sub),
-  );
+  const settingsSub = () => ui.settingsSub;
+  // The same getter in the background: it only reads, and nothing changes the sub-page while the app is away.
+  updateRestart.screen('settingsSub', settingsSub, (sub) => (ui.settingsSub = sub), settingsSub);
   updateRestart.interrupt(() => usagePrefs.flush());
 
   onMount(() => {

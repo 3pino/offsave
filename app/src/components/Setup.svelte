@@ -90,9 +90,7 @@
 
       {#if error}<p class="error-text">{error}</p>{/if}
       <div>
-        <Button variant="primary" disabled={busy || !serverUrl.trim()} onclick={connect}>
-          {busy ? '接続中…' : '同意して接続する'}
-        </Button>
+        <Button variant="primary" {busy} disabled={!serverUrl.trim()} onclick={connect}>同意して接続する</Button>
       </div>
     </div>
   </main>

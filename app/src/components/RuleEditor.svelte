@@ -109,7 +109,7 @@
     {#if step === 1}
       <Button variant="primary" onclick={next}>次へ</Button>
     {:else}
-      <Button variant="primary" disabled={busy} onclick={save}>{busy ? '保存中…' : '保存'}</Button>
+      <Button variant="primary" {busy} onclick={save}>保存</Button>
     {/if}
   {/snippet}
 
