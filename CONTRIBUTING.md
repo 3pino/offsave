@@ -73,6 +73,7 @@ cd ../pino-works-server && PINO_DEV=1 PINO_DATA_DIR=/tmp/pino-dev cargo run -p p
 
 - **Android**: アプリの「設定」の一番下の「バージョン」が、GitHub の最新リリースを見て、APK を取ってインストーラーを開く。新しい版があると、トーストと「設定」の点で知らせる。APK はリリースの鍵で署名してあり、Android のインストーラーが「入っているアプリと同じ鍵」でないと入れない（ダウンロード元もこのリポジトリのリリースに限る）。
 - **Windows / Linux（デスクトップ）**: Tauri のアップデーター。`latest.json` を見て、署名（minisign）を確認してから入れる。公開鍵はアプリに入っている。
+- **更新の前の保存と復元**: tauri-kit の `tauri-plugin-update-restart`。タブ・設定のサブ画面・ウィンドウの位置と大きさが戻る。戻す内容は `app/src/App.svelte` の `updateRestart` に渡す。終了では `pagehide` が出ないので、終了の前の処理も同じ場所に書く。Android の監視は、更新の後に `BootReceiver` と Accessibility Service の再接続で再開する。
 - **サーバー**: pino-works-server の自動更新（そちらの README）。
 
 ## リリースの作り方
