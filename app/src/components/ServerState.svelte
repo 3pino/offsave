@@ -13,3 +13,11 @@
 {:else}
   {@render children?.()}
 {/if}
+
+<style>
+  /* ページの残りの高さの中央に置く */
+  :global(.page-inner:has(> .connection-state)) {
+    min-height: 100%;
+    box-sizing: border-box;
+  }
+</style>

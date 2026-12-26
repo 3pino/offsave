@@ -147,8 +147,8 @@
   />
 {:else}
   <Page title="{ownerName}のルール" {heading}>
-    <section class="person">
-      {#if status}
+    {#if status}
+      <section class="person">
         {#each status.rules as rs (rs.rule.id)}
           {@render ruleCard(status, rs)}
         {:else}
@@ -173,11 +173,10 @@
             </div>
           </div>
         {/each}
-
-      {:else}
-        <ServerState><Loader center /></ServerState>
-      {/if}
-    </section>
+      </section>
+    {:else}
+      <ServerState><Loader center /></ServerState>
+    {/if}
   </Page>
 {/if}
 
