@@ -20,6 +20,8 @@ export function sanitizeServerUrl(raw: string): string {
 export interface DiagContextInput {
   isAndroid: boolean;
   serverUrl: string | null;
+  /** Pinohub の状態（`PinohubServer.phase`。まだ無ければ null） */
+  pinohub: string | null;
   hasSession: boolean;
   sessionError: string;
   usagePrefsError: string;
@@ -34,6 +36,7 @@ export function buildDiagContext(input: DiagContextInput): [string, string][] {
   ];
   const server = input.serverUrl ? sanitizeServerUrl(input.serverUrl) : '';
   if (server) entries.push(['接続先', server]);
+  if (input.pinohub) entries.push(['Pinohub', input.pinohub]);
   entries.push(
     ['接続情報エラー', input.sessionError ? 'あり' : 'なし'],
     ['設定エラー', input.usagePrefsError ? 'あり' : 'なし'],
@@ -45,8 +48,8 @@ export function buildDiagContext(input: DiagContextInput): [string, string][] {
       ['監視停止の通知', ns.serviceRunning ? '表示中' : 'なし'],
       ['接続', String(ns.connected)],
     );
-    if (ns.via) entries.push(['接続経路', ns.via]);
     entries.push(
+      ['登録が必要', String(ns.rejected)],
       ['ユーザー補助', String(ns.accessibility)],
       ['デバイス管理者', String(ns.deviceAdmin)],
       ['電池の最適化', ns.batteryUnrestricted ? '対象外' : '制限あり'],

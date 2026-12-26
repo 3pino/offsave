@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Bell from '@lucide/svelte/icons/bell';
   import House from '@lucide/svelte/icons/house';
   import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -17,13 +17,17 @@
   import Rules from './components/Rules.svelte';
   import Settings_ from './components/Settings.svelte';
   import Setup from './components/Setup.svelte';
+  import { checkAccount } from './lib/account';
+  import { Api } from './lib/api';
+  import { connection } from './lib/connection.svelte';
   import { events } from './lib/events.svelte';
   import { names } from './lib/names.svelte';
   import { native } from './lib/native';
+  import { pinohub } from './lib/pinohub.svelte';
   import { protection } from './lib/protection.svelte';
   import { session } from './lib/session.svelte';
-  import { hydrateServerMoveState, moveLegacyServer } from './lib/serverMove';
   import { ui, type Tab } from './lib/ui.svelte';
+  import { viewing } from './lib/viewing.svelte';
   import { updater } from './lib/updater.svelte';
   import { usagePrefs } from './lib/usagePrefs.svelte';
 
@@ -44,18 +48,64 @@
       void (async () => {
         await session.hydrate();
         if (session.error) ui.toast(session.error, 'error');
-        await Promise.all([usagePrefs.hydrate(), events.hydrate(), hydrateServerMoveState()]);
-        // Move legacy server address (:8090) to (:8100/offsave) once session is hydrated.
-        await moveLegacyServer();
+        await Promise.all([usagePrefs.hydrate(), events.hydrate()]);
       })();
     }
     void names.load();
+    const stopPinohub = pinohub.start();
     return () => {
+      stopPinohub();
       window.removeEventListener('pagehide', onPageHide);
       void usagePrefs.flush();
       usagePrefs.stop();
     };
   });
+
+  $effect(() => {
+    void pinohub.blocked;
+    untrack(() => connection.update());
+  });
+
+  // Pinohub のサーバー（アドレス・ログイン名）が変わったら、保存した登録のアカウントと同じかを確認する
+  let otherAccount = $state(false);
+  const login = $derived(pinohub.server?.login ?? '');
+  const savedUserId = $derived(session.saved?.userId);
+  $effect(() => {
+    const address = pinohub.address;
+    void login;
+    void savedUserId;
+    if (!address || !untrack(() => session.saved)) return;
+    let alive = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
+      const saved = session.saved;
+      if (!saved) return;
+      try {
+        const result = await checkAccount({
+          saved,
+          address,
+          android: isAndroid(),
+          me: () => new Api(address, saved.devUser, connection.observe).me(),
+          save: async (next) => {
+            // 別のアカウントに切り替わった（PC）: 前の友達の表示は捨てる
+            if (next.userId !== saved.userId) viewing.set(null);
+            await session.save(next);
+          },
+        });
+        if (alive) otherAccount = result === 'other';
+      } catch {
+        if (alive) retry = setTimeout(() => void check(), 5000);
+      }
+    };
+    void untrack(check);
+    return () => {
+      alive = false;
+      clearTimeout(retry);
+    };
+  });
+
+  // サーバーがこのデバイスの登録を受け付けない間は、最初の画面から登録し直す
+  const registerAgain = $derived(isAndroid() && session.saved !== null && (otherAccount || protection.ns?.rejected === true));
 
   // Developer CLI bridge (Windows and Linux). The Android build leaves the module out.
   onMount(() => {
@@ -102,15 +152,21 @@
     return () => document.removeEventListener('visibilitychange', check);
   });
 
-  // 通知（友達のイベント）は、画面を開いていなくても取り直す（ナビゲーションの点のため）
+  const loggedIn = $derived(session.saved !== null);
   $effect(() => {
-    if (!session.saved) return;
-    events.start();
-    protection.start();
-    return () => {
-      events.stop();
-      protection.stop();
-    };
+    if (!loggedIn) return;
+    untrack(() => protection.start());
+    return () => protection.stop();
+  });
+
+  // 通知（友達のイベント）は、画面を開いていなくても取り直す（ナビゲーションの点のため）。接続できるようになったときも取り直す
+  $effect(() => {
+    if (!loggedIn || registerAgain) return;
+    untrack(() => events.start());
+    return () => events.stop();
+  });
+  $effect(() => {
+    if (pinohub.address) untrack(() => void events.refresh());
   });
 
   const items = $derived<NavBarItem[]>([
@@ -133,7 +189,7 @@
   <p class="only-tauri">Offsave は Tauri 版（Windows・Linux・Android）でのみ動きます。</p>
 {:else if !session.ready}
   <!-- Wait briefly for session hydration so logged-in users do not flash the setup screen. -->
-{:else if !session.saved}
+{:else if !session.saved || registerAgain}
   <Setup />
 {:else}
   <div class="shell" class:shell-mobile={ui.isMobile}>

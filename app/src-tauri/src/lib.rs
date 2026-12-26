@@ -59,6 +59,16 @@ fn build_diag_config() -> DiagConfig {
         })
 }
 
+/// The plugins every OS needs. Separate from [`run`] so that a test can call their commands on the mock runtime.
+fn with_shared_plugins<R: tauri::Runtime>(builder: tauri::Builder<R>) -> tauri::Builder<R> {
+    // The server's address: the screen and the diagnostic reports take it from Pinohub on every OS
+    builder.plugin(tauri_plugin_pinohub::init())
+}
+
+fn context<R: tauri::Runtime>() -> tauri::Context<R> {
+    tauri::generate_context!()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(desktop)]
@@ -91,6 +101,7 @@ pub fn run() {
         .plugin(tauri_plugin_diag::init(build_diag_config()))
         // Desktop updater (updater and process plugins). No-op on Android.
         .with_updater();
+    let builder = with_shared_plugins(builder);
 
     // Developer CLI (`3pino-works dev offsave`): local IPC for this user only. Not built into Android.
     #[cfg(any(windows, target_os = "linux"))]
@@ -124,10 +135,51 @@ pub fn run() {
     let builder = builder
         .plugin(tauri_plugin_enforcer::init())
         .plugin(tauri_plugin_apk_updater::init())
-        .plugin(tauri_plugin_shizuku::init())
-        .plugin(tauri_plugin_pinohub::init());
+        .plugin(tauri_plugin_shizuku::init());
 
     builder
-        .run(tauri::generate_context!())
+        .run(context())
         .expect("Offsave の起動に失敗しました");
+}
+
+#[cfg(test)]
+mod tests {
+    use tauri::test::{get_ipc_response, mock_builder, INVOKE_KEY};
+
+    /// The screen's tests mock the IPC, so they notice neither a plugin that is not registered on a PC nor a command
+    /// the capabilities do not allow. This calls the command the way the screen does.
+    #[test]
+    fn the_screen_can_ask_pinohub_for_the_server_on_a_pc() {
+        // Answer from the variable, not from a Pinohub that runs on this device
+        std::env::set_var(
+            tauri_plugin_pinohub::ENV_SERVER_URL,
+            "http://server.test:8100",
+        );
+        let app = super::with_shared_plugins(mock_builder())
+            .build(super::context())
+            .expect("failed to build the app");
+        let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .expect("failed to open the window");
+        let origin = if cfg!(windows) {
+            "http://tauri.localhost"
+        } else {
+            "tauri://localhost"
+        };
+        let answer = get_ipc_response(
+            &webview,
+            tauri::webview::InvokeRequest {
+                cmd: "plugin:pinohub|server".into(),
+                callback: tauri::ipc::CallbackFn(0),
+                error: tauri::ipc::CallbackFn(1),
+                url: origin.parse().expect("origin"),
+                body: tauri::ipc::InvokeBody::default(),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_string(),
+            },
+        )
+        .expect("plugin:pinohub|server failed");
+        let server: serde_json::Value = answer.deserialize().expect("server");
+        assert_eq!(server["url"], "http://server.test:8100");
+    }
 }

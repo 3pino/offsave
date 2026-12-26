@@ -187,7 +187,8 @@ export interface NativeStatus {
   /** 常駐サービス（監視の停止の通知）が動作中 */
   serviceRunning: boolean;
   connected: boolean;
-  via?: string;
+  /** サーバーが、このデバイスの登録を受け付けなかった */
+  rejected: boolean;
   lastError: string | null;
   lastPolicyAt: Ms;
   unlockUntil: Ms;

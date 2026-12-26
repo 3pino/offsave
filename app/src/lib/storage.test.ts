@@ -12,11 +12,6 @@ import {
   SEEN_MARKER_KEY,
 } from './events.svelte';
 import {
-  FAILED_AT_LEGACY_KEY,
-  FAILED_AT_MARKER_KEY,
-  hydrateServerMoveState,
-} from './serverMove';
-import {
   Session,
   SESSION_LEGACY_KEY,
   SESSION_MARKER_KEY,
@@ -247,7 +242,8 @@ describe('unlinkDevice', () => {
     const clearNative = vi.fn(async () => {});
     const clearSession = vi.fn(async () => {});
 
-    await unlinkDevice({ deviceId: 'dev-1', removeDevice, clearNative, clearSession });
+    const currentUserId = async () => 'user-1';
+    await unlinkDevice({ deviceId: 'dev-1', userId: 'user-1', currentUserId, removeDevice, clearNative, clearSession });
     expect(removeDevice).toHaveBeenCalledWith('dev-1');
     expect(clearNative).toHaveBeenCalledTimes(1);
     expect(clearSession).toHaveBeenCalledTimes(1);
@@ -257,9 +253,12 @@ describe('unlinkDevice', () => {
     const clearNative = vi.fn(async () => {});
     const clearSession = vi.fn(async () => {});
 
+    const current = { userId: 'user-1', currentUserId: async () => 'user-1' };
+
     await expect(
       unlinkDevice({
         deviceId: 'dev-1',
+        ...current,
         removeDevice: vi.fn(async () => {
           throw new ApiError(0, 'サーバーに接続できません');
         }),
@@ -271,6 +270,7 @@ describe('unlinkDevice', () => {
     await expect(
       unlinkDevice({
         deviceId: 'dev-1',
+        ...current,
         removeDevice: vi.fn(async () => {
           throw new ApiError(401, 'unauthorized');
         }),
@@ -279,6 +279,29 @@ describe('unlinkDevice', () => {
       }),
     ).rejects.toThrow('unauthorized');
 
+    expect(clearNative).not.toHaveBeenCalled();
+    expect(clearSession).not.toHaveBeenCalled();
+  });
+
+  it('does not unlink on a server the device is not registered with', async () => {
+    const removeDevice = vi.fn(async () => {
+      throw new ApiError(404, 'デバイスがありません');
+    });
+    const clearNative = vi.fn(async () => {});
+    const clearSession = vi.fn(async () => {});
+
+    await expect(
+      unlinkDevice({
+        deviceId: 'dev-1',
+        userId: 'user-1',
+        currentUserId: async () => 'someone-else',
+        removeDevice,
+        clearNative,
+        clearSession,
+      }),
+    ).rejects.toThrow('解除できません');
+
+    expect(removeDevice).not.toHaveBeenCalled();
     expect(clearNative).not.toHaveBeenCalled();
     expect(clearSession).not.toHaveBeenCalled();
   });
@@ -400,25 +423,5 @@ describe('local/state.json migration', () => {
     expect(getState()).toEqual({ eventsSeenAt: 1700000000000 });
     expect(legacy.get(SEEN_MARKER_KEY)).toBe('1');
     expect(legacy.get(SEEN_LEGACY_KEY)).toBe('1700000000000');
-  });
-
-  it('respects explicit null tombstone for serverMoveFailedAt', async () => {
-    const legacy = memoryLegacy({ [FAILED_AT_LEGACY_KEY]: '1700000000000' });
-    const { backend } = makeLocalStateBackend({ serverMoveFailedAt: null });
-
-    const value = await hydrateServerMoveState(backend, legacy);
-    expect(value).toBeNull();
-    expect(backend.updateLocalState).not.toHaveBeenCalled();
-    expect(legacy.get(FAILED_AT_MARKER_KEY)).toBe('1');
-  });
-
-  it('falls back to legacy serverMoveFailedAt when local/state.json fails to read', async () => {
-    const legacy = memoryLegacy({ [FAILED_AT_LEGACY_KEY]: '1700000000000' });
-    const { backend } = makeLocalStateBackend(null);
-    vi.mocked(backend.readLocalState).mockRejectedValueOnce(new Error('corrupt state.json'));
-
-    const value = await hydrateServerMoveState(backend, legacy);
-    expect(value).toBe(1700000000000);
-    expect(backend.updateLocalState).not.toHaveBeenCalled();
   });
 });

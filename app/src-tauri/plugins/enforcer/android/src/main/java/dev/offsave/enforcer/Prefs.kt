@@ -6,14 +6,15 @@ import android.content.Context
 class Prefs(context: Context) {
   private val sp = context.applicationContext.getSharedPreferences("offsave", Context.MODE_PRIVATE)
 
+  /** このデバイスの登録を受け付けたサーバーのアドレス（`…/offsave`）。通信の宛先は pinohub が決める。 */
   var serverUrl: String?
     get() = sp.getString("server_url", null)
     set(v) = sp.edit().putString("server_url", v).apply()
 
-  /** 開発用: サーバーを開発モードで動かしているときの、なりすますユーザー名。本番では空。 */
-  var devUser: String?
-    get() = sp.getString("dev_user", null)
-    set(v) = sp.edit().putString("dev_user", v).apply()
+  /** サーバーが、このデバイスの登録を受け付けなかった（別のサーバー、削除されたデバイスなど）。受け付けられるまで続く。 */
+  var rejected: Boolean
+    get() = sp.getBoolean("rejected", false)
+    set(v) = sp.edit().putBoolean("rejected", v).apply()
 
   var deviceId: String?
     get() = sp.getString("device_id", null)

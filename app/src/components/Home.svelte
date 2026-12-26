@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Button from '@3pino/ui-kit-web/Button.svelte';
+  import { isConnectionError } from '../lib/api';
   import { errorText } from '../lib/errors';
   import { hidden } from '../lib/hidden.svelte';
   import { protection } from '../lib/protection.svelte';
@@ -12,6 +13,7 @@
   import Page from '@3pino/ui-kit-web/Page.svelte';
   import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
   import PersonHeading from './PersonHeading.svelte';
+  import ServerState from './ServerState.svelte';
   import UsageDetail from './UsageDetail.svelte';
   import UsagePanel from './UsagePanel.svelte';
 
@@ -36,7 +38,7 @@
           status = s;
         }
       } catch (e) {
-        if (alive) ui.toast(errorText(e), 'error');
+        if (alive && !isConnectionError(e)) ui.toast(errorText(e), 'error');
       }
     };
     void refresh();
@@ -72,17 +74,14 @@
         <div>このデバイスの監視が、まだ完全ではありません。</div>
         <div><Button variant="primary" onclick={() => ui.openSettings('protection')}>設定を開く</Button></div>
       </div>
-    {:else if mine && ns && !ns.connected && ns.lastError}
-      <div class="card card-warn">
-        <div>{ns.lastError}</div>
-        <div class="muted small">制限は、最後に受け取った内容で続きます。</div>
-      </div>
     {/if}
 
     {#if status}
       {#key viewId}
         <UsagePanel userId={viewId} {status} onopen={(t) => (detail = t)} />
       {/key}
+    {:else}
+      <ServerState />
     {/if}
   </Page>
 {/if}

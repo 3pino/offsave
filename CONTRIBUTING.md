@@ -1,13 +1,13 @@
 # 開発の手引き
 
-最終更新: v0.3.18
+最終更新: v0.3.21-beta.1
 
 Offsave の開発・リリースの手順です。利用・運用の説明は [README.md](README.md)、設計の決定事項は [development/design/overview.md](development/design/overview.md)にあります。
 
 ## 構成
 
 - `crates/core`: ルールの判定（猶予・一時解除・日付の境界）、利用区間の和集合、サーバーとの型。
-- サーバー: [3pino/pino-works-server](https://github.com/3pino/pino-works-server) の `crates/offsave`（axum + SQLite。REST と、デバイスの WebSocket（`/api/ws/device`）・Pinohub の `up`）。サーバーは `crates/core` をタグで固定して読む。プロトコル（`crates/core/src/protocol.rs`）を変えたら、ここをリリースしてから、サーバーの `offsave-core` のタグを上げて、サーバーをリリースする。
+- サーバー: [3pino/pino-works-server](https://github.com/3pino/pino-works-server) の `crates/offsave`（axum + SQLite。REST と Pinohub の `up`。デバイスの WebSocket（`/api/ws/device`）は前の版のアプリ向け）。サーバーは `crates/core` をタグで固定して読む。プロトコル（`crates/core/src/protocol.rs`）を変えたら、ここをリリースしてから、サーバーの `offsave-core` のタグを上げて、サーバーをリリースする。
 - `app`: Tauri + Svelte の画面。見た目は [@3pino/design-system](https://github.com/3pino/design-system)・[ui-kit-web](https://github.com/3pino/ui-kit-web)・[app-kit-web](https://github.com/3pino/app-kit-web)（Disnans と同じ）。色相は 144（`app/src/app.css`）。アイコンはリポジトリ直下の `icon.svg` から `npm run icons`。
 - 戻る操作（Android の戻る・PC の Alt+←）: `ui.pushLayer` で、開いているサブ画面・ダイアログを積む。戻ると、新しいものから 1 つずつ閉じ、何も開いていなければ、ホーム以外のタブからホームへ戻り、ホームなら、アプリが裏に回る。サブ画面を作るときは、`$effect` の中で `ui.pushLayer` を呼び、返り値を返す（`Settings.svelte` を参照）。
 - Android のアプリ更新（APK を取ってインストーラーを開く）は、共通の [3pino/tauri-kit](https://github.com/3pino/tauri-kit) の `apk-updater`。取ってよいリポジトリは `app/src-tauri/tauri.conf.json` の `plugins.apk-updater.repo`。権限の確認と付与（`shizuku`）・Pinohub との連携（`pinohub`）も tauri-kit のプラグイン。
@@ -16,12 +16,12 @@ Offsave の開発・リリースの手順です。利用・運用の説明は [R
 仕組み:
 
 ```
-Android ── WebSocket（60 秒ごとのハートビート）──▶ サーバー（SQLite）◀── 友達のデバイス
-   │  Accessibility で前面のアプリ・サイトを検知                │  ルール・利用の集計・イベント
-   └─ 制限に達したら、全画面で知らせる → 猶予 1 分 → ブロック   └─ ハートビートが途絶えたら友達に通知
+Android ── Pinohub（60 秒ごとのハートビート）──▶ サーバー（SQLite）◀── 友達のデバイス
+   │  Accessibility で前面のアプリ・サイトを検知              │  ルール・利用の集計・イベント
+   └─ 制限に達したら、全画面で知らせる → 猶予 1 分 → ブロック └─ ハートビートが途絶えたら友達に通知
 ```
 
-Pinohub が同じサーバーにつながっている間は、自分の WebSocket の代わりに Pinohub を経由する（`Link.kt`）。
+サーバーのアドレスは Pinohub が持つ（このアプリに設定は無い）。デバイスの送信は Pinohub の `up`（`Link.kt`）、画面の REST は Pinohub のアドレスの `/offsave` に直接つなぐ（`app/src/lib/pinohub.svelte.ts`）。接続できない間の表示は app-kit-web の `pinohub`（`connection.svelte.ts`・`connectionCause.ts`）。
 
 ## テスト
 
@@ -50,11 +50,18 @@ export ANDROID_HOME=$HOME/Android/Sdk NDK_HOME=$ANDROID_HOME/ndk/<版> JAVA_HOME
 npx tauri android build --debug --target x86_64 --apk       # 実機（arm64）は --target aarch64
 ```
 
-開発用のサーバー（隣に clone した 3pino/pino-works-server で動かす。エミュレーターからは `http://10.0.2.2:8100/offsave`）:
+開発用のサーバー（隣に clone した 3pino/pino-works-server で動かす）:
 
 ```sh
 cd ../pino-works-server && PINO_DEV=1 PINO_DATA_DIR=/tmp/pino-dev cargo run -p pino-works-server
 ```
+
+接続先は Pinohub が決める。
+
+- PC: 環境変数 `PINOHUB_SERVER_URL=http://127.0.0.1:8100` を付けて起動する。
+- Android: Pinohub のサーバーを開発用のサーバーに切り替える（全アプリが切り替わる。エミュレーターからは `http://10.0.2.2:8100`）。
+
+`npx tauri dev`・`npx tauri android dev` の最初の画面には、開発モードのユーザー名の欄がある。Android では空にする（Pinohub の接続は、開発モードの既定のユーザーになる）。
 
 ## 開発者 CLI
 

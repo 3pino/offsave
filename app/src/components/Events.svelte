@@ -5,6 +5,7 @@
   import { session } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import ServerState from './ServerState.svelte';
 
   const me = $derived(session.saved!.userId);
 
@@ -36,7 +37,9 @@
       {#if e.device_name}<div class="muted small">{e.device_name}</div>{/if}
     </div>
   {:else}
-    <p class="empty">まだ通知はありません。</p>
+    <ServerState>
+      <p class="empty">まだ通知はありません。</p>
+    </ServerState>
   {/each}
 </Page>
 

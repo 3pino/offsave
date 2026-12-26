@@ -84,7 +84,7 @@ object Diag {
     paused: Boolean,
     pauseAppsCount: Int,
     connected: Boolean,
-    via: String,
+    rejected: Boolean,
     ruleCount: Int,
     policyAgeSec: Long,
     lastError: String?,
@@ -101,7 +101,7 @@ object Diag {
       "paused=$paused",
       "pause_apps_count=$pauseAppsCount",
       "connected=$connected",
-      "via=$via",
+      "rejected=$rejected",
       "rule_count=$ruleCount",
     )
     if (policyAgeSec >= 0L) lines.add("last_policy_age_s=$policyAgeSec")
@@ -128,7 +128,7 @@ object Diag {
       paused = f.paused,
       pauseAppsCount = agent.tracker.policy?.pauseApps?.size ?: 0,
       connected = agent.link.connected,
-      via = agent.link.viaName,
+      rejected = agent.prefs.rejected,
       ruleCount = agent.tracker.policy?.rules?.size ?: 0,
       policyAgeSec = policyAgeSec,
       lastError = agent.link.lastError,

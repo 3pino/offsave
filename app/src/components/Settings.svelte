@@ -14,11 +14,13 @@
   import UpdateSettings from '@3pino/app-kit-web/updater/UpdateSettings.svelte';
   import DiagnosticsPage from '@3pino/app-kit-web/diag/DiagnosticsPage.svelte';
   import DiagnosticsRow from '@3pino/app-kit-web/diag/DiagnosticsRow.svelte';
+  import { isConnectionError } from '../lib/api';
   import { buildDiagContext } from '../lib/diagContext';
   import { errorText } from '../lib/errors';
   import { clock } from '../lib/format';
   import { parseTime, WEEK_LABELS } from '../lib/limits';
   import { isAndroid, native } from '../lib/native';
+  import { pinohub } from '../lib/pinohub.svelte';
   import { protection } from '../lib/protection.svelte';
   import { session, unlinkDevice } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
@@ -49,7 +51,7 @@
       settings = me.settings;
       boundary = clock(me.settings.day_boundary_min);
     } catch (e) {
-      ui.toast(errorText(e), 'error');
+      if (!isConnectionError(e)) ui.toast(errorText(e), 'error');
     }
   }
 
@@ -107,7 +109,8 @@
   function diagContext(): [string, string][] {
     return buildDiagContext({
       isAndroid,
-      serverUrl: session.saved?.serverUrl ?? null,
+      serverUrl: session.saved ? pinohub.base(session.saved.serverUrl) : null,
+      pinohub: pinohub.server?.phase ?? null,
       hasSession: session.saved !== null,
       sessionError: session.error,
       usagePrefsError: usagePrefs.error,
@@ -127,6 +130,8 @@
     try {
       await unlinkDevice({
         deviceId: saved.deviceId,
+        userId: saved.userId,
+        currentUserId: async () => (await api.me()).user.id,
         removeDevice: (id) => api.removeDevice(id),
         clearNative: isAndroid ? () => native.clear() : null,
         clearSession: () => session.clear(),
@@ -157,7 +162,6 @@
 <Page title="設定" header={false}>
   <Section title="アカウント">
     <SettingRow name={saved.userName} />
-    <SettingRow name="サーバー" description={saved.serverUrl} />
   </Section>
 
   <Section title="このアプリ">

@@ -11,7 +11,6 @@ export const native = {
   status: () => call<NativeStatus>('status'),
   configure: (a: {
     serverUrl: string;
-    devUser: string | null;
     deviceId: string;
     token: string;
     userId: string;

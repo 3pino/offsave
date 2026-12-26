@@ -30,15 +30,47 @@ class OffsavePushTest {
     assertFalse(OffsavePush.isOwn(event, null))
   }
 
-  @Test fun usesPinohubOnlyForTheSameServer() {
-    assertTrue(OffsavePush.usesPinohub("http://h:8100/offsave", "http://h:8100", null))
-    assertTrue(OffsavePush.usesPinohub("http://H:8100/offsave/", "http://h:8100/", ""))
-    assertFalse(OffsavePush.usesPinohub("http://other:8100/offsave", "http://h:8100", null))
-    assertFalse(OffsavePush.usesPinohub("http://h:8090", "http://h:8100", null))
-    assertFalse(OffsavePush.usesPinohub("http://h:8100/offsave", "", null))
-    assertFalse(OffsavePush.usesPinohub(null, "http://h:8100", null))
-    // 開発用のユーザーは、pinohub の接続の利用者と違うので使わない
-    assertFalse(OffsavePush.usesPinohub("http://h:8100/offsave", "http://h:8100", "bob"))
+  @Test fun sameServerAddress() {
+    assertEquals("http://h:8100/offsave", OffsavePush.address("http://h:8100/"))
+    assertTrue(OffsavePush.sameAddress("http://H:8100/offsave/", "http://h:8100/offsave"))
+    assertFalse(OffsavePush.sameAddress("http://other:8100/offsave", "http://h:8100/offsave"))
+    assertFalse(OffsavePush.sameAddress("http://h:8090", "http://h:8100/offsave"))
+    assertFalse(OffsavePush.sameAddress(null, "http://h:8100/offsave"))
+    assertFalse(OffsavePush.sameAddress("", "/offsave"))
+  }
+
+  @Test fun readsServerErrors() {
+    // The messages of the server's up.rs
+    for (m in listOf(
+      "デバイスが登録されていません（削除されたかもしれません）",
+      "このデバイスは別のユーザーのものです",
+      "Offsave のユーザーではありません",
+    )) {
+      assertEquals(UpError.UNREGISTERED, OffsavePush.errorKind(m))
+    }
+    assertEquals(UpError.SERVER, OffsavePush.errorKind("サーバーの内部エラーです"))
+    assertEquals(UpError.SERVER, OffsavePush.errorKind("サーバー内部でエラーが発生しました"))
+    assertEquals(UpError.MESSAGE, OffsavePush.errorKind("区間が多すぎます"))
+  }
+
+  @Test fun saysWhyAMessageWasNotSent() {
+    assertEquals("Pinohub が必要", OffsavePush.unsent("absent", "off"))
+    assertEquals("Pinohub が停止中", OffsavePush.unsent("not_connected", "off"))
+    assertEquals("Pinohub がサーバーに未接続", OffsavePush.unsent("not_connected", "connecting"))
+    assertEquals("Pinohub の更新が必要", OffsavePush.unsent("old_pinohub", "connected"))
+  }
+
+  @Test fun splitsIntoBatches() {
+    val chars = { s: String -> s.length }
+    assertEquals(emptyList<List<String>>(), OffsavePush.batches(emptyList<String>(), 2, 10, chars))
+    assertEquals(
+      listOf(listOf("a", "b"), listOf("c")),
+      OffsavePush.batches(listOf("a", "b", "c"), 2, 10, chars),
+    )
+    assertEquals(
+      listOf(listOf("aaaa", "bbbb"), listOf("cccc"), listOf("ddddddddddddd")),
+      OffsavePush.batches(listOf("aaaa", "bbbb", "cccc", "ddddddddddddd"), 10, 10, chars),
+    )
   }
 
   @Test fun wrapsAMessageForUp() {

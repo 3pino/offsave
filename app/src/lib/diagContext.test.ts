@@ -21,6 +21,7 @@ describe('buildDiagContext', () => {
     const entries = buildDiagContext({
       isAndroid: false,
       serverUrl: 'https://user:pass@server.invalid:9000/app?x=1#y',
+      pinohub: null,
       hasSession: true,
       sessionError: 'broken',
       usagePrefsError: '',
@@ -35,10 +36,11 @@ describe('buildDiagContext', () => {
     expect(Object.values(map).join(' ')).not.toContain('x=1');
   });
 
-  it('includes connection via on android when present', () => {
+  it('includes the Pinohub state and a rejected registration on android', () => {
     const entries = buildDiagContext({
       isAndroid: true,
       serverUrl: 'http://server.invalid:8100',
+      pinohub: 'connected',
       hasSession: true,
       sessionError: '',
       usagePrefsError: 'io error',
@@ -55,8 +57,8 @@ describe('buildDiagContext', () => {
         batteryUnrestricted: true,
         notifications: true,
         serviceRunning: true,
-        connected: true,
-        via: 'pinohub',
+        connected: false,
+        rejected: true,
         lastError: null,
         lastPolicyAt: 0,
         unlockUntil: 0,
@@ -65,7 +67,8 @@ describe('buildDiagContext', () => {
       },
     });
     const map = Object.fromEntries(entries);
-    expect(map['接続経路']).toBe('pinohub');
+    expect(map['Pinohub']).toBe('connected');
+    expect(map['登録が必要']).toBe('true');
     expect(map['設定エラー']).toBe('あり');
   });
 });

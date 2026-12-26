@@ -9,6 +9,7 @@
   import type { UserStatus } from '../lib/types';
   import KeyIcon from './KeyIcon.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import ServerState from './ServerState.svelte';
   import TargetPicker from './TargetPicker.svelte';
 
   // 「今日の利用」で初めは隠すアプリ・サイト（表示だけの設定。記録や制限には関係しない。一覧は全員で同じ）
@@ -51,7 +52,9 @@
         <button type="button" class="hidden-x" aria-label="{names.label(key)} を表示" onclick={() => change([], [key])}><X size={16} /></button>
       </div>
     {:else}
-      <p class="empty">まだありません。</p>
+      <ServerState>
+        <p class="empty">まだありません。</p>
+      </ServerState>
     {/each}
     <div class="row row-wrap">
       <Button icon={Plus} onclick={() => (picking = true)}>追加</Button>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Button from '@3pino/ui-kit-web/Button.svelte';
+  import { isConnectionError } from '../lib/api';
   import { errorText } from '../lib/errors';
   import { session } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
@@ -8,6 +9,7 @@
   import type { DeviceInfo, Friend, UserStatus } from '../lib/types';
   import DeviceList from './DeviceList.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
+  import ServerState from './ServerState.svelte';
 
   // 友達の詳細: デバイスの一覧（削除できる）と、友達の解消。利用の統計はホーム、ルールはルールの見出しで人を選んで見る
   let { friend, onback }: { friend: Friend; onback: () => void } = $props();
@@ -20,7 +22,7 @@
     try {
       status = await api.status(friend.user.id);
     } catch (e) {
-      ui.toast(errorText(e), 'error');
+      if (!isConnectionError(e)) ui.toast(errorText(e), 'error');
     }
   }
 
@@ -70,6 +72,8 @@
       <h2 class="block-title">デバイス</h2>
       <DeviceList devices={status.devices} onremove={removeDevice} />
     </section>
+  {:else}
+    <ServerState />
   {/if}
   <div><Button variant="danger" onclick={dissolve}>友達を解消する</Button></div>
 </Page>

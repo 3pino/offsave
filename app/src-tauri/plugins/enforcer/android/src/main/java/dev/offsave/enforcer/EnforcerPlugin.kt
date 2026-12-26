@@ -19,7 +19,6 @@ import org.json.JSONObject
 @InvokeArg
 class ConfigureArgs {
   lateinit var serverUrl: String
-  var devUser: String? = null
   lateinit var deviceId: String
   lateinit var token: String
   lateinit var userId: String
@@ -56,14 +55,16 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     val args = invoke.parseArgs(ConfigureArgs::class.java)
     val prefs = agent.prefs
     prefs.serverUrl = args.serverUrl.trim()
-    prefs.devUser = args.devUser?.trim()?.takeIf { it.isNotEmpty() }
+    prefs.rejected = false
     prefs.deviceId = args.deviceId
     prefs.token = args.token
     prefs.userId = args.userId
     prefs.guardSettings = args.guardSettings
     dev.threepino.diag.NativeLog.i("enforcer", "configured")
+    // 登録し直した場合は、サーバーとのやり取りを始めから行う（最後の制限は、次の方針が届くまで続く）
+    agent.link.registered()
     agent.start()
-    // Accessibility を有効にするまでは、常駐サービスが通信を保持する
+    // Accessibility を有効にするまでは、常駐サービスがプロセスを保持する
     agent.syncKeepAlive()
     invoke.resolve(statusObject())
   }
@@ -112,7 +113,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     )
     o.put("serviceRunning", AgentService.running)
     o.put("connected", a.link.connected)
-    o.put("via", a.link.viaName)
+    o.put("rejected", a.prefs.rejected)
     o.put("lastError", a.link.lastError ?: JSONObject.NULL)
     o.put("lastPolicyAt", a.link.lastPolicyAt)
     o.put("unlockUntil", a.tracker.unlockUntil(now))

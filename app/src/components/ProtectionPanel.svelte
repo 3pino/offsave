@@ -43,7 +43,7 @@
     {/if}
   </div>
   {#if !ns.connected && ns.lastError}
-    <p class="empty">{ns.lastError}（制限は最後に受け取った内容で続きます）</p>
+    <p class="empty">{ns.lastError}。制限は、最後に受け取った内容で続きます。</p>
   {/if}
   {#if ns.unlockUntil > Date.now()}
     <StatusLine kind="warn">一時解除中（{dateTime(ns.unlockUntil)} まで）</StatusLine>
