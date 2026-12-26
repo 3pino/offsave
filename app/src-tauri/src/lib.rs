@@ -102,6 +102,10 @@ pub fn run() {
         None => builder,
     };
 
+    // Saves and quits for an update and restores the windows and screen at the next start (Android saves and goes on
+    // until the install replaces the app). After the single-instance and window-state plugins.
+    let builder = builder.plugin(tauri_plugin_update_restart::init(storage::APP_ID));
+
     #[cfg(desktop)]
     let builder = {
         let setup_paths = desktop_paths.clone();

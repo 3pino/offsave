@@ -7,6 +7,7 @@
   import NavBar, { type NavBarItem } from '@3pino/ui-kit-web/NavBar.svelte';
   import { watchTabSlide } from '@3pino/ui-kit-web/slide.svelte';
   import { isAndroid, isTauri } from '@3pino/app-kit-web/core/platform';
+  import { updateRestart } from '@3pino/app-kit-web/core/updateRestart';
   import { startAppShell } from '@3pino/app-kit-web/shell';
   import ConfirmDialog from '@3pino/app-kit-web/shell/ConfirmDialog.svelte';
   import Toasts from '@3pino/app-kit-web/shell/Toasts.svelte';
@@ -25,6 +26,16 @@
   import { ui, type Tab } from './lib/ui.svelte';
   import { updater } from './lib/updater.svelte';
   import { usagePrefs } from './lib/usagePrefs.svelte';
+
+  // Brought back after an update: the tab and the settings sub-page. Quitting for an update fires no `pagehide`, so a
+  // pending preference is written before it.
+  updateRestart.tabs(ui);
+  updateRestart.screen(
+    'settingsSub',
+    () => ui.settingsSub,
+    (sub) => (ui.settingsSub = sub),
+  );
+  updateRestart.interrupt(() => usagePrefs.flush());
 
   onMount(() => {
     const onPageHide = () => {
