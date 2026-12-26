@@ -108,6 +108,8 @@ class Link(private val agent: Agent) {
   private val tick = object : Runnable {
     override fun run() {
       if (!running) return
+      // 開始できなかったときなどのために、常駐サービスの状態を定期的にも合わせる
+      agent.syncKeepAlive()
       step()
       handler.postDelayed(this, HEARTBEAT_MS)
     }

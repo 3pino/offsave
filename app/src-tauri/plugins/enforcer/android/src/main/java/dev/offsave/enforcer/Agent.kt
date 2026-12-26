@@ -1,21 +1,25 @@
 package dev.offsave.enforcer
 
 import android.app.admin.DevicePolicyManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import org.json.JSONObject
 
 /**
  * プロセスに 1 つの本体。前面のアプリの追跡（[Tracker]）、サーバーとの通信（[Link]）、
  * 制限の表示（[Overlay]）をつなぐ。Accessibility Service とフォアグラウンドサービスは、どちらもここを使う。
+ * 開始したあとは、連携の解除まで、どちらのサービスが停止してもプロセスがある限り動き続ける。
  */
 class Agent private constructor(context: Context) {
   companion object {
@@ -82,19 +86,78 @@ class Agent private constructor(context: Context) {
 
   // ---- 開始・終了 ----
 
+  private var started = false
+
+  // 画面のオン・オフは前面の記録に反映する（画面オフの間は使っていない）。電源オフ（`ACTION_SHUTDOWN`）は、実行中に登録した受信側にしか届かない
+  private val screenReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      when (intent.action) {
+        Intent.ACTION_SCREEN_OFF -> onScreenOff()
+        Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> refreshForeground()
+        Intent.ACTION_SHUTDOWN -> {
+          // 通知を送り終えるまで、シャットダウンを待たせる（全体で 10 秒まで）
+          val pending = goAsync()
+          onShutdown { pending.finish() }
+        }
+      }
+    }
+  }
+
   fun start() {
     link.start()
-    // 一時停止の途中でプロセスが再開したときは、続き（戻すこと）を引き受ける
-    main.post { pause.resume() }
+    main.post {
+      if (started) return@post
+      started = true
+      context.registerReceiver(
+        screenReceiver,
+        IntentFilter().apply {
+          addAction(Intent.ACTION_SCREEN_OFF)
+          addAction(Intent.ACTION_SCREEN_ON)
+          addAction(Intent.ACTION_USER_PRESENT)
+          addAction(Intent.ACTION_SHUTDOWN)
+        },
+      )
+      // 一時停止の途中でプロセスが再開したときは、続き（戻すこと）を引き受ける
+      pause.resume()
+    }
     reevaluate()
   }
 
   fun stop(bye: Boolean) {
     link.stop(bye)
     main.post {
+      if (started) {
+        started = false
+        runCatching { context.unregisterReceiver(screenReceiver) }
+      }
       main.removeCallbacks(wake)
       overlay?.hideAll()
     }
+  }
+
+  // ---- 常駐サービス ----
+
+  /** 常駐サービスが要る理由（要らなければ null）。 */
+  fun keepReason(): KeepReason? = KeepAlive.reason(
+    configured = prefs.configured,
+    connected = guard != null,
+    enabled = accessibilityEnabled(),
+    paused = pause.pausedFlag,
+  )
+
+  private fun accessibilityEnabled(): Boolean {
+    val cr = context.contentResolver
+    return Settings.Secure.getInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1 &&
+      ServiceList.contains(
+        Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
+        context.packageName,
+        GuardService::class.java.name,
+      )
+  }
+
+  /** 常駐サービスの開始・停止を、いまの状態に合わせる。 */
+  fun syncKeepAlive() {
+    main.post { AgentService.sync(context) }
   }
 
   // ---- Accessibility Service とのつなぎ ----
@@ -108,6 +171,7 @@ class Agent private constructor(context: Context) {
     }
     main.postDelayed({ readFrontAfterStart(service) }, FRONT_AFTER_START_MS)
     link.heartbeatNow()
+    syncKeepAlive()
   }
 
   /**
@@ -127,8 +191,12 @@ class Agent private constructor(context: Context) {
       overlay?.hideAll()
       overlay = null
     }
+    // 監視が外れると前面のアプリは分からないので、区間を閉じる（一時停止中は、使用状況で追い続ける）
+    if (pause.activePackage == null) tracker.onForeground(null, now())
     // 監視が外れたことを、次のハートビートを待たずに伝える（サーバーが状態の変化から友達に通知する）
     link.heartbeatNow()
+    // プロセスを保持していた接続が無くなるので、常駐サービスを開始する
+    syncKeepAlive()
   }
 
   // ---- 前面のアプリ ----

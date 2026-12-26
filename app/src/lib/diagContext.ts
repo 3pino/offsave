@@ -42,7 +42,7 @@ export function buildDiagContext(input: DiagContextInput): [string, string][] {
   if (ns) {
     entries.push(
       ['監視', input.protectionIncomplete ? '要対応' : '正常'],
-      ['常駐サービス', String(ns.serviceRunning)],
+      ['監視停止の通知', ns.serviceRunning ? '表示中' : 'なし'],
       ['接続', String(ns.connected)],
     );
     if (ns.via) entries.push(['接続経路', ns.via]);

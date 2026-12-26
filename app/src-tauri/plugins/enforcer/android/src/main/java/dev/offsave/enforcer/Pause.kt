@@ -61,6 +61,7 @@ object PausePlan {
    * @param pausePackages 一時停止の対象のパッケージ
    * @param ignored 前面と見なさないもの（権限のダイアログなど）。無視して、いまのまま続ける
    * @param unknownMs fg が分からない状態が続いている長さ
+   * @param held 常駐サービスがプロセスを保持している。していなければ、前面でも戻す
    */
   fun next(
     fg: String?,
@@ -70,8 +71,9 @@ object PausePlan {
     screenOn: Boolean,
     elapsedMs: Long,
     unknownMs: Long,
+    held: Boolean,
   ): Step = when {
-    !screenOn || elapsedMs > MAX_MS -> Step.End
+    !held || !screenOn || elapsedMs > MAX_MS -> Step.End
     fg == null -> if (unknownMs > UNKNOWN_GRACE_MS) Step.End else Step.Keep(current)
     fg in ignored -> Step.Keep(current)
     fg in pausePackages -> Step.Keep(fg)
@@ -85,6 +87,7 @@ object PausePlan {
  * 友達が決めたアプリが前面に来たら、offsave の Accessibility だけを自分で外し、そのアプリから離れたら戻す。
  * 外している間は、使用状況（UsageStats）で前面のアプリを見て、利用時間は数え続ける（制限の表示だけができない）。
  * 外す・戻すは友達に通知する。戻らないままにならないよう、画面オフ・時間切れ・再起動でも戻す。
+ * 外す前に常駐サービスを前景にする（[PauseBegin]）。プロセスが終わったときは、アラームで戻す（[PauseAlarm]）。
  *
  * 設定の書き込み（WRITE_SECURE_SETTINGS、adb で 1 回付ける）と、使用状況へのアクセスの、両方が要る。
  */
@@ -110,6 +113,24 @@ class Pause(private val agent: Agent) {
   private var fg: String? = null
   private var unknownSince = 0L
   private var lastQuery = 0L
+  /** Accessibility が最後に記録した前面のアプリ（画面オフは null）。 */
+  private var front: String? = null
+
+  /** 一時停止を見ている。プロセスが作り直されると false。 */
+  var watching = false
+    private set
+  private var alarmSetAt = 0L
+
+  private val starter = PauseBegin(
+    restricted = { AgentService.restricted(context) },
+    whenRunning = { ready -> AgentService.whenRunning(context, ready) },
+    held = { AgentService.holds(context) },
+    later = { delay, run -> main.postDelayed(run, delay) },
+    stillFront = { it == front },
+    remove = ::remove,
+    release = { agent.syncKeepAlive() },
+    warn = { NativeLog.w("pause", it) },
+  )
 
   /** 戻した直後、サービスがつながり直すまでの間は、監視が外れたとは見せない。 */
   @Volatile private var restoringUntil = 0L
@@ -143,23 +164,26 @@ class Pause(private val agent: Agent) {
 
   /** 前面のアプリが変わった。対象のアプリなら、Accessibility を外す。 */
   fun onForeground(pkg: String?) {
+    front = pkg
     if (pkg == null || activePackage != null) return
     if (pkg !in pausePackages() || !ready) return
-    begin(pkg)
+    starter.begin(pkg)
   }
 
-  private fun begin(pkg: String) {
+  /** Accessibility を外す。常駐サービスが前景になったあとで [starter] から呼ばれる。 */
+  private fun remove(pkg: String): Boolean {
     val prefs = agent.prefs
     prefs.pausePackage = pkg
     prefs.pauseStartedAt = System.currentTimeMillis()
     if (!write { ServiceList.without(it, context.packageName, serviceClass) }) {
       prefs.pausePackage = null
       NativeLog.w("pause", "failed to begin pause")
-      return
+      return false
     }
     NativeLog.i("pause", "started")
     // 一時停止・再開は、友達に通知しない（対象のアプリは友達が決めていて、ハートビートの paused で状態は見える）
     startLoop(pkg, prefs.pauseStartedAt)
+    return true
   }
 
   /** 一時停止の途中でプロセスが再開したとき（再起動・サービスの再開）に、続きを引き受ける。 */
@@ -175,14 +199,22 @@ class Pause(private val agent: Agent) {
   /** 画面が消えた。 */
   fun onScreenOff() = restoreNow()
 
-  /** 一時停止中なら、いま戻す（画面オフ・連携の解除）。 */
+  /**
+   * 一時停止中なら、いま戻す（画面オフ・連携の解除など）。メインのスレッドで呼んだときは、戻る前に書き終える
+   * （連携の解除は、このあとすぐに設定を消すので、後回しにすると戻せない）。
+   */
   fun restoreNow() {
     val pkg = activePackage ?: return
-    main.post { end(pkg, canRestore = canWriteSecure) }
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+      end(pkg, canRestore = canWriteSecure)
+    } else {
+      main.post { end(pkg, canRestore = canWriteSecure) }
+    }
   }
 
   private fun startLoop(pkg: String, since: Long) {
     main.removeCallbacks(tick)
+    watching = true
     fg = pkg
     unknownSince = 0
     lastQuery = since
@@ -193,6 +225,7 @@ class Pause(private val agent: Agent) {
 
   private fun tickNow() {
     val current = activePackage ?: return
+    setAlarm()
     val now = System.currentTimeMillis()
     readForeground(now)
     val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -205,6 +238,7 @@ class Pause(private val agent: Agent) {
       screenOn = power.isInteractive,
       elapsedMs = now - agent.prefs.pauseStartedAt,
       unknownMs = if (fg == null && unknownSince > 0) now - unknownSince else 0,
+      held = AgentService.holds(context),
     )
     when (step) {
       is PausePlan.Step.End -> end(current, canRestore = canWriteSecure)
@@ -215,6 +249,14 @@ class Pause(private val agent: Agent) {
         main.postDelayed(tick, TICK_MS)
       }
     }
+  }
+
+  /** アラームを先の時刻に予約し直す（予約の時刻の半分が過ぎたら）。 */
+  private fun setAlarm() {
+    val now = SystemClock.elapsedRealtime()
+    if (alarmSetAt != 0L && now - alarmSetAt < PauseAlarm.AFTER_MS / 2) return
+    alarmSetAt = now
+    PauseAlarm.set(context)
   }
 
   /** UsageStats の出来事から、前面のアプリを更新する。変わったら、利用時間の記録にも反映する。 */
@@ -257,19 +299,27 @@ class Pause(private val agent: Agent) {
           logDiagWarning("pause", "failed to restore accessibility_enabled", e)
         }
       } else {
-        // 戻せなかった。続けて試す（状態は残す）
+        // 戻せなかった。続けて試す（状態は残す）。終わる前にプロセスが無くなっても試せるように、アラームも予約する
+        alarmSetAt = 0
+        setAlarm()
         main.postDelayed(tick, 5_000L)
         return
       }
     }
     if (canRestore) restoringUntil = SystemClock.elapsedRealtime() + 10_000L
     prefs.pausePackage = null
+    watching = false
+    alarmSetAt = 0
+    PauseAlarm.cancel(context)
     NativeLog.i("pause", "ended restored=$canRestore")
     // 戻せなかったとき（権限が無い）だけは、監視が外れたままなので、友達に通知する
     if (!canRestore) {
+      // 前面のアプリを追えなくなるので、区間を閉じる
+      agent.onForeground(null)
       agent.link.report("protection_paused", "監視を戻せませんでした（設定の書き込みの権限がありません）")
     }
-    // サービスがつながり直したところで、ハートビートを送る（Agent.attachGuard）
+    // サービスがつながり直したところで、ハートビートを送る（Agent.attachGuard）。戻せなければ、常駐サービスは動き続ける
+    agent.syncKeepAlive()
   }
 
   /** 設定を書く。`change` に、いまの値を渡し、新しい値（null なら消す）を返す。 */

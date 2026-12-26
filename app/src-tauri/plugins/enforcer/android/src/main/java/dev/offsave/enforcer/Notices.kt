@@ -13,9 +13,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
 
-/** 通知。常駐の通知と、友達についてのイベントの通知。 */
+/** 通知。監視を停止している間の常駐の通知と、友達についてのイベントの通知。 */
 object Notices {
-  const val CHANNEL_SERVICE = "service"
+  const val CHANNEL_SERVICE = "monitor_stopped"
   const val SERVICE_ID = 1
 
   /** 友達のイベントの通知チャンネル。種類ごとに、デバイスの設定で音・重要度・オンオフを変えられる。 */
@@ -66,9 +66,11 @@ object Notices {
 
   fun ensureChannels(context: Context) {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    // 以前の、つねに出ていた「動作中の表示」は消す
+    runCatching { nm.deleteNotificationChannel("service") }
     nm.createNotificationChannel(
-      NotificationChannel(CHANNEL_SERVICE, "動作中の表示", NotificationManager.IMPORTANCE_MIN).apply {
-        description = "Offsave が動作していることを示します（オフにしないでください）"
+      NotificationChannel(CHANNEL_SERVICE, "このデバイスの監視の停止", NotificationManager.IMPORTANCE_LOW).apply {
+        description = "監視の一時停止中と、Accessibility が無効の間に表示します"
         setShowBadge(false)
       },
     )
@@ -102,14 +104,25 @@ object Notices {
     )
   }
 
-  fun serviceNotification(context: Context): Notification {
+  /** 常駐の通知の見出しと本文。`reason` が null のものは、開始してすぐ停止するときの表示。 */
+  fun serviceText(reason: KeepReason?): Pair<String, String?> = when (reason) {
+    KeepReason.PAUSED -> "監視を一時停止中" to "アプリを離れると再開します"
+    KeepReason.DISABLED -> "Accessibility が無効" to "制限を表示できません"
+    KeepReason.NOT_CONNECTED -> "Accessibility が未接続" to "制限を表示できません"
+    null -> "監視を開始中" to null
+  }
+
+  fun serviceNotification(context: Context, reason: KeepReason?): Notification {
     ensureChannels(context)
+    val (title, text) = serviceText(reason)
     return NotificationCompat.Builder(context, CHANNEL_SERVICE)
       .setSmallIcon(context.applicationInfo.icon)
-      .setContentTitle("Offsave")
-      .setContentText("制限を見守っています")
+      .setContentTitle(title)
+      .setContentText(text)
       .setOngoing(true)
-      .setPriority(NotificationCompat.PRIORITY_MIN)
+      .setOnlyAlertOnce(true)
+      .setShowWhen(false)
+      .setPriority(NotificationCompat.PRIORITY_LOW)
       .setContentIntent(openApp(context))
       .build()
   }

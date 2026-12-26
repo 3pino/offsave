@@ -62,7 +62,9 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     prefs.userId = args.userId
     prefs.guardSettings = args.guardSettings
     dev.threepino.diag.NativeLog.i("enforcer", "configured")
-    AgentService.start(activity)
+    agent.start()
+    // Accessibility を有効にするまでは、常駐サービスが通信を保持する
+    agent.syncKeepAlive()
     invoke.resolve(statusObject())
   }
 
@@ -72,9 +74,9 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     dev.threepino.diag.NativeLog.i("enforcer", "cleared")
     agent.pause.restoreNow()
     agent.stop(bye = true)
-    AgentService.stop(activity)
     agent.prefs.clear()
     agent.stateStore.clear()
+    agent.syncKeepAlive()
     invoke.resolve(statusObject())
   }
 
