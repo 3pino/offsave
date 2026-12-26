@@ -55,6 +55,7 @@ describe('buildDiagContext', () => {
         batteryUnrestricted: true,
         notifications: true,
         serviceRunning: true,
+        dataSaver: 'off',
         connected: true,
         via: 'pinohub',
         lastError: null,

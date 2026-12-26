@@ -4,7 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
-/** 起動後とアプリの更新後に、常駐サービスを動かし直す。 */
+/**
+ * 起動後とアプリの更新後に、監視を開始し直す。常駐サービスは、Accessibility が接続するまで動く（接続済みならすぐ停止する。
+ * Android 12 以降は、開始から 10 秒以内に停止すれば通知は出ない）。
+ */
 class BootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return

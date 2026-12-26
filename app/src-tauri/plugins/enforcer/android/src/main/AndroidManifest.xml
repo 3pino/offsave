@@ -28,7 +28,8 @@
     </queries>
 
     <application>
-        <!-- サーバーとの接続を保つ常駐サービス（友達どうしの合意の上で、利用状況を共有する用途） -->
+        <!-- Accessibility が接続していない間（一時停止中・無効の間）、サーバーとの接続を保つ常駐サービス
+             （友達どうしの合意の上で、利用状況を共有する用途） -->
         <service
             android:name="dev.offsave.enforcer.AgentService"
             android:exported="false"

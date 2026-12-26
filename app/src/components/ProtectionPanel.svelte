@@ -1,8 +1,12 @@
 <script lang="ts">
+  import CircleCheck from '@lucide/svelte/icons/circle-check';
+  import CircleExclamationPoint from '@lucide/svelte/icons/circle-exclamation-point';
   import SettingChecks from '@3pino/app-kit-web/android/SettingChecks.svelte';
   import type { SettingId } from '@3pino/app-kit-web/android';
   import Button from '@3pino/ui-kit-web/Button.svelte';
+  import SettingRow from '@3pino/ui-kit-web/SettingRow.svelte';
   import StatusLine from '@3pino/ui-kit-web/StatusLine.svelte';
+  import { errorText } from '../lib/errors';
   import { dateTime } from '../lib/format';
   import { native } from '../lib/native';
   import { protection } from '../lib/protection.svelte';
@@ -12,6 +16,15 @@
   // このデバイスの監視（Android）。足りない設定は、1 つの「修正」で Shizuku を通して付ける（設定画面へは案内しない）
   const ns = $derived(protection.ns);
   const saved = $derived(session.saved!);
+
+  // データセーバーは、オンの人にのみ出す。例外の設定は Android の画面で行う
+  async function openDataSettings() {
+    try {
+      if (!(await native.openAndroidSetting('data'))) ui.toast('このデバイスでは開けません', 'error');
+    } catch (e) {
+      ui.toast(errorText(e), 'error');
+    }
+  }
 
   const items = $derived<{ id: SettingId; name: string; description?: string }[]>(
     ns
@@ -51,6 +64,16 @@
     <StatusLine kind="muted">決済アプリなどのため、Accessibility をいま一時停止中です（アプリを離れると戻ります）。</StatusLine>
   {/if}
   <SettingChecks {items} notify={(text, kind) => ui.toast(text, kind)} onchange={() => void protection.refresh()} />
+  {#if ns.dataSaver !== 'off'}
+    <SettingRow
+      name="データセーバーの例外"
+      icon={ns.dataSaver === 'allowed' ? CircleCheck : CircleExclamationPoint}
+      class={ns.dataSaver === 'allowed' ? 'check-ok' : 'check-warn'}
+    />
+    {#if ns.dataSaver === 'restricted'}
+      <div><Button onclick={openDataSettings}>設定を開く</Button></div>
+    {/if}
+  {/if}
 
   <div><Button onclick={() => native.openNotificationSettings()}>通知の種類ごとの設定</Button></div>
 {:else if protection.error}

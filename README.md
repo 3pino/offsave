@@ -1,6 +1,6 @@
 # Offsave
 
-最終更新: v0.3.18
+最終更新: v0.3.20
 
 [![CI](https://github.com/3pino/offsave/actions/workflows/ci.yml/badge.svg)](https://github.com/3pino/offsave/actions/workflows/ci.yml)
 
@@ -56,6 +56,7 @@
 
 「設定」→「このデバイスの監視」に、必要な 6 項目の確認が出ます。足りないものは、ボタン 1 つでまとめて付けます。このボタンは [Shizuku](https://shizuku.rikka.app/) を使うので、先に Shizuku のアプリを入れて開始しておきます（付けたあとは止めても構いません）。
 「設定の書き込みの権限」と「使用状況へのアクセス」は、[決済アプリを使うとき](#決済アプリを使うとき) にのみ必須です。
+データセーバーがオンのデバイスでは「データセーバーの例外」も確認し、Android の設定で Offsave を例外にします。
 
 そのあと、「設定」→「友達」で相手を検索して申請し、承認してもらいます。
 

@@ -42,7 +42,7 @@ export function buildDiagContext(input: DiagContextInput): [string, string][] {
   if (ns) {
     entries.push(
       ['監視', input.protectionIncomplete ? '要対応' : '正常'],
-      ['常駐サービス', String(ns.serviceRunning)],
+      ['監視停止の通知', ns.serviceRunning ? '表示中' : 'なし'],
       ['接続', String(ns.connected)],
     );
     if (ns.via) entries.push(['接続経路', ns.via]);
@@ -51,6 +51,7 @@ export function buildDiagContext(input: DiagContextInput): [string, string][] {
       ['デバイス管理者', String(ns.deviceAdmin)],
       ['電池の最適化', ns.batteryUnrestricted ? '対象外' : '制限あり'],
       ['通知', String(ns.notifications)],
+      ['データセーバー', ns.dataSaver],
       ['設定の書き込み', String(ns.canWriteSecure)],
       ['使用状況アクセス', String(ns.usageAccess)],
       ['一時停止中', String(ns.paused)],

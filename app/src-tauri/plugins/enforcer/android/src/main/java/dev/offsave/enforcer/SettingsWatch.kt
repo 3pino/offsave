@@ -22,6 +22,13 @@ class SettingsWatch(private val agent: Agent) {
       "usage_access" to "使用状況へのアクセス",
     )
 
+    /** データセーバーの状態。`off`・`allowed`（オンで、このアプリは例外）・`restricted`。 */
+    fun dataSaver(status: Int): String = when (status) {
+      ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED -> "restricted"
+      ConnectivityManager.RESTRICT_BACKGROUND_STATUS_WHITELISTED -> "allowed"
+      else -> "off"
+    }
+
     /** 前回 on で、いま off になった項目の id（前回が分からない項目は数えない）。 */
     fun lost(before: Map<String, Boolean>, now: Map<String, Boolean>): List<String> =
       LABELS.keys.filter { before[it] == true && now[it] == false }
@@ -42,16 +49,19 @@ class SettingsWatch(private val agent: Agent) {
 
   private val context get() = agent.context
 
+  private val connectivity get() = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+  fun dataSaver(): String = dataSaver(connectivity.restrictBackgroundStatus)
+
   /** いまの状態（on が true）。 */
   fun current(): Map<String, Boolean> {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     return mapOf(
       "notifications" to nm.areNotificationsEnabled(),
       "battery" to pm.isIgnoringBatteryOptimizations(context.packageName),
       // バックグラウンドのデータが止められていない（データセーバーが off か、このアプリが例外）
-      "background_data" to (cm.restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED),
+      "background_data" to (dataSaver() != "restricted"),
       "usage_access" to agent.pause.hasUsageAccess,
     )
   }

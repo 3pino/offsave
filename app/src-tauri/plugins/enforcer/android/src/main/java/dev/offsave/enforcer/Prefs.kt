@@ -45,7 +45,10 @@ class Prefs(context: Context) {
   /** 一時停止中（Accessibility を自分で外している）の決済アプリのパッケージ名。していなければ null。 */
   var pausePackage: String?
     get() = sp.getString("pause_package", null)
-    set(v) = sp.edit().putString("pause_package", v).apply()
+    // 外した直後にプロセスが終了しても戻せるよう、書き終わるまで待つ
+    set(v) {
+      sp.edit().putString("pause_package", v).commit()
+    }
 
   /** 一時停止を始めた時刻（デバイスの時計。UsageStats の出来事と同じ基準）。 */
   var pauseStartedAt: Long

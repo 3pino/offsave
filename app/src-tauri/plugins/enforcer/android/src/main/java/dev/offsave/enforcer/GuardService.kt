@@ -86,8 +86,8 @@ class GuardService : AccessibilityService() {
     dev.threepino.diag.NativeLog.i("guard-service", "connected")
     val agent = Agent.get(this)
     agent.attachGuard(this)
-    // 設定の済んだデバイスなら、通信のサービスも動かす
-    if (agent.prefs.configured) AgentService.start(this)
+    // 設定の済んだデバイスなら、通信も開始する（接続している間は、常駐サービスは要らない）
+    if (agent.prefs.configured) agent.start()
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent) {
