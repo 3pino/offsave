@@ -26,6 +26,9 @@ class Agent private constructor(context: Context) {
         instance ?: Agent(context.applicationContext).also { instance = it }
       }
 
+    /** The window list may not be ready as the Accessibility Service connects. */
+    private const val FRONT_AFTER_START_MS = 1_000L
+
     /** 前面として数えないパッケージ（通知シェード・キーボードなど）。 */
     private val IGNORED = setOf("com.android.systemui", "android")
 
@@ -103,7 +106,18 @@ class Agent private constructor(context: Context) {
       overlay = Overlay(service, this)
       reevaluate()
     }
+    main.postDelayed({ readFrontAfterStart(service) }, FRONT_AFTER_START_MS)
     link.heartbeatNow()
+  }
+
+  /**
+   * In a new process (after an update, a crash or a reboot), no window change tells what is already in front, so the
+   * service reads it once. Skipped while something is in front already (the service also connects again after a pause).
+   */
+  private fun readFrontAfterStart(service: GuardService) {
+    val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    if (guard !== service || tracker.currentKey != null || !power.isInteractive) return
+    refreshForeground()
   }
 
   fun detachGuard(service: GuardService) {
