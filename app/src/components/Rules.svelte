@@ -5,6 +5,7 @@
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Button from '@3pino/ui-kit-web/Button.svelte';
   import IconButton from '@3pino/ui-kit-web/IconButton.svelte';
+  import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import { errorText } from '../lib/errors';
   import { addDays, duration } from '../lib/format';
   import { limitText, ruleDisplayName, todayTotal, weekdayOfDate } from '../lib/limits';
@@ -172,7 +173,7 @@
         {/each}
 
       {:else}
-        <p class="empty">読み込み中…</p>
+        <Loader center />
       {/if}
     </section>
   </Page>

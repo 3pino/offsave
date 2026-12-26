@@ -21,6 +21,7 @@
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import IconButton from '@3pino/ui-kit-web/IconButton.svelte';
+  import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import SegmentedButton from '@3pino/ui-kit-web/SegmentedButton.svelte';
   import { addDays, duration } from '../lib/format';
   import { WEEK_LABELS } from '../lib/limits';
@@ -190,7 +191,7 @@
     </div>
     <div class="total">
       <span class="total-label">{wide.name}</span>
-      <span class="total-value">{week ? duration(wide.seconds) : '…'}</span>
+      <span class="total-value">{#if week}{duration(wide.seconds)}{:else}<Loader label="集計中" />{/if}</span>
     </div>
   </div>
 

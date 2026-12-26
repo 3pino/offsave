@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import { duration } from '../lib/format';
   import { session } from '../lib/session.svelte';
   import type { PageUsage } from '../lib/types';
@@ -48,7 +49,7 @@
 <section class="pages">
   <h2 class="block-title">見たページ</h2>
   {#if pages === null}
-    <p class="empty">読み込み中…</p>
+    <Loader center />
   {:else}
     {#each shown as p (p.title)}
       <div class="row visited">

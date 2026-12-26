@@ -2,6 +2,7 @@
   import SettingChecks from '@3pino/app-kit-web/android/SettingChecks.svelte';
   import type { SettingId } from '@3pino/app-kit-web/android';
   import Button from '@3pino/ui-kit-web/Button.svelte';
+  import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import StatusLine from '@3pino/ui-kit-web/StatusLine.svelte';
   import { dateTime } from '../lib/format';
   import { native } from '../lib/native';
@@ -56,5 +57,5 @@
 {:else if protection.error}
   <p class="error-text">{protection.error}</p>
 {:else}
-  <p class="empty">読み込み中…</p>
+  <Loader center />
 {/if}

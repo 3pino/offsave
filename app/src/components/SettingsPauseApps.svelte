@@ -3,6 +3,7 @@
   import Plus from '@lucide/svelte/icons/plus';
   import X from '@lucide/svelte/icons/x';
   import Button from '@3pino/ui-kit-web/Button.svelte';
+  import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
   import { pauseApps } from '../lib/hidden.svelte';
   import { names } from '../lib/names.svelte';
@@ -46,7 +47,11 @@
         <button type="button" class="pause-x" aria-label="{names.label(key)} を外す" onclick={() => change([], [key])}><X size={16} /></button>
       </div>
     {:else}
-      <p class="empty">{status ? 'まだありません。' : '読み込み中…'}</p>
+      {#if status}
+        <p class="empty">まだありません。</p>
+      {:else}
+        <Loader />
+      {/if}
     {/each}
     <div class="row row-wrap">
       <Button icon={Plus} onclick={() => (picking = true)}>追加</Button>
