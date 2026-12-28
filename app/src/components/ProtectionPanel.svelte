@@ -6,6 +6,7 @@
   import StatusLine from '@3pino/ui-kit-web/StatusLine.svelte';
   import { dateTime } from '../lib/format';
   import { native } from '../lib/native';
+  import { pinohub } from '../lib/pinohub.svelte';
   import { protection } from '../lib/protection.svelte';
   import { session } from '../lib/session.svelte';
   import { ui } from '../lib/ui.svelte';
@@ -35,7 +36,7 @@
 
 {#if ns}
   <div class="row">
-    <div class="grow muted">このデバイス（{saved.deviceName}）</div>
+    <div class="grow muted">このデバイス（{pinohub.server?.deviceName || saved.deviceName}）</div>
     {#if ns.connected}
       <span class="pill pill-ok">サーバーに接続中</span>
     {:else}

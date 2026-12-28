@@ -95,8 +95,13 @@ export class Api {
   acceptFriend = (id: string) => this.req<Friend>('POST', `/friends/${id}/accept`, {});
   removeFriend = (id: string) => this.req<{ ok: boolean }>('DELETE', `/friends/${id}`);
 
-  registerDevice = (name: string, platform: string) =>
-    this.req<{ device: DeviceInfo; token: string }>('POST', '/devices', { name, platform });
+  /** `pinohubDevice`: このデバイスの Pinohub の ID（分かれば）。サーバーが、tailnet の今の名前を引くのに使う */
+  registerDevice = (name: string, platform: string, pinohubDevice?: string) =>
+    this.req<{ device: DeviceInfo; token: string }>('POST', '/devices', {
+      name,
+      platform,
+      pinohub_device: pinohubDevice || undefined,
+    });
   removeDevice = (id: string) => this.req<{ ok: boolean }>('DELETE', `/devices/${id}`);
 
   status = (userId: string) => this.req<UserStatus>('GET', `/users/${userId}/status`);
