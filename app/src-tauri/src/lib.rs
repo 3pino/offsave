@@ -85,7 +85,8 @@ pub fn run() {
     // moved is used where it is, and a later start tries again
     #[cfg(desktop)]
     let not_moved = desktop_paths.as_ref().and_then(|paths| {
-        match tauri_kit::app_paths::layout::move_into_app(paths, &[], || Ok(())) {
+        use tauri_kit::app_paths::layout;
+        match layout::move_into_app(paths, &[], layout::alone) {
             Ok(done) if done.left.is_empty() => None,
             Ok(done) => Some(format!("not moved into app/: {:?}", done.left)),
             Err(e) => Some(format!("not moved into app/: {e}")),
