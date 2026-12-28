@@ -102,6 +102,8 @@ pub fn run() {
     // Register single-instance before every other plugin (desktop only; shared helper in tauri-kit).
     let builder = tauri::Builder::default()
         .with_single_instance()
+        // Windows: no process starts once a sign-out or shutdown begins (it would show a dialog that holds it up)
+        .with_session_end()
         .with_platform(DEFAULT_GLOBAL_NAME, &PlatformInfo::detect())
         .manage(storage::StorageState::new(desktop_paths.clone()))
         .invoke_handler(tauri::generate_handler![
