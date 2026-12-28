@@ -12,7 +12,6 @@
   import { session } from '../lib/session.svelte';
 
   // 最初の画面（同意とデバイスの登録）。サーバーが登録を受け付けないとき（別のサーバー、削除されたデバイス）も出す
-  let deviceName = $state(session.saved?.deviceName || (isAndroid ? 'Android' : 'このパソコン'));
   let devUser = $state(session.saved?.devUser ?? '');
   let busy = $state(false);
   let error = $state('');
@@ -30,9 +29,12 @@
       const me = await api.me();
       let deviceId = '';
       let token = '';
+      // 名前は Pinohub が持つ tailnet の名前（サーバーの上限は 60 文字）。答えなければ、前の名前
+      const told = pinohub.server?.deviceName || session.saved?.deviceName || (isAndroid ? 'Android' : 'このパソコン');
+      const deviceName = [...told].slice(0, 60).join('');
       // 制限を強制できるのは Android だけ（デスクトップ版は、友達の状況を見るダッシュボードとして使う）
       if (isAndroid) {
-        const r = await api.registerDevice(deviceName.trim() || 'Android', 'android');
+        const r = await api.registerDevice(deviceName, 'android', pinohub.server?.deviceId);
         deviceId = r.device.id;
         token = r.token;
       }
@@ -43,7 +45,7 @@
         token,
         userId: me.user.id,
         userName: me.user.display_name,
-        deviceName: deviceName.trim(),
+        deviceName,
       };
       if (isAndroid) {
         await native.configure({
@@ -79,10 +81,6 @@
     {:else}
       <div class="card">
         {#if isAndroid}
-          <label class="field">
-            <span class="field-label">このデバイスの名前</span>
-            <TextInput bind:value={deviceName} />
-          </label>
           <p class="muted small">
             このデバイスは、友達から見えるようになります（使っているアプリ・時間・制限の解除・監視の無効化）。
           </p>

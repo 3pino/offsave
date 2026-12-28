@@ -7,6 +7,15 @@ import {
   type PinohubWatch,
 } from '@3pino/app-kit-web/pinohub';
 
+declare module '@3pino/app-kit-web/pinohub' {
+  // tauri-kit v0.19.0 から。古い Pinohub が答えない間は空
+  interface PinohubServer {
+    deviceId?: string;
+    /** このデバイスの tailnet の名前 */
+    deviceName?: string;
+  }
+}
+
 /** Pinohub が持つサーバーのアドレスから、Offsave のサーバーのアドレスを作る */
 export function offsaveAddress(server: string): string {
   return `${server.replace(/\/+$/, '')}/offsave`;
