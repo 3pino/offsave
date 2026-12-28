@@ -81,7 +81,18 @@ pub fn run() {
     };
     #[cfg(not(desktop))]
     let desktop_paths: Option<tauri_kit::app_paths::AppPaths> = None;
-    // Held while this process runs: a later version does not move the data folder into `app/` meanwhile
+    // Before anything keeps a path of the data folder: what Offsave manages moves into its `app/`. What cannot be
+    // moved is used where it is, and a later start tries again
+    #[cfg(desktop)]
+    let not_moved = desktop_paths.as_ref().and_then(|paths| {
+        use tauri_kit::app_paths::layout;
+        match layout::move_into_app(paths, &[], layout::alone) {
+            Ok(done) if done.left.is_empty() => None,
+            Ok(done) => Some(format!("not moved into app/: {:?}", done.left)),
+            Err(e) => Some(format!("not moved into app/: {e}")),
+        }
+    });
+    // Held while this process runs: nothing moves under it
     let _in_use = desktop_paths.as_ref().and_then(|paths| {
         tauri_kit::app_paths::layout::hold(paths)
             .map_err(|e| eprintln!("[storage] failed to mark the data folder in use: {e}"))
@@ -128,6 +139,10 @@ pub fn run() {
         let setup_paths = desktop_paths.clone();
         builder.setup(move |app| {
             use tauri::Manager;
+            use tauri_plugin_diag::DiagExt;
+            if let Some(line) = &not_moved {
+                app.diag().warn("data", line);
+            }
             if let Some(paths) = setup_paths {
                 storage::cleanup_secret_temps(&paths);
                 app.state::<storage::StorageState>()
