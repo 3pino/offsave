@@ -17,7 +17,7 @@
   import Rules from './components/Rules.svelte';
   import Settings_ from './components/Settings.svelte';
   import Setup from './components/Setup.svelte';
-  import { checkAccount } from './lib/account';
+  import { checkAccount, followDeviceName } from './lib/account';
   import { Api } from './lib/api';
   import { connection } from './lib/connection.svelte';
   import { events } from './lib/events.svelte';
@@ -106,6 +106,27 @@
 
   // サーバーがこのデバイスの登録を受け付けない間は、最初の画面から登録し直す
   const registerAgain = $derived(isAndroid() && session.saved !== null && (otherAccount || protection.ns?.rejected === true));
+
+  // tailnet で名前が変わったら、サーバーに登録したこのデバイスの名前も変える
+  const toldName = $derived(pinohub.server?.deviceName ?? '');
+  const savedDeviceId = $derived(session.saved?.deviceId ?? '');
+  $effect(() => {
+    const told = toldName;
+    const address = pinohub.address;
+    if (!isAndroid() || !told || !address || !savedDeviceId || registerAgain) return;
+    untrack(() => {
+      const saved = session.saved!;
+      void followDeviceName({
+        told,
+        registered: saved.deviceName,
+        // 失敗は接続の表示に出さない（古いサーバーは、名前を変えられない）
+        rename: (name) => new Api(address, saved.devUser).renameDevice(saved.deviceId, name),
+        save: async (name) => {
+          if (session.saved?.deviceId === saved.deviceId) await session.save({ ...session.saved, deviceName: name });
+        },
+      }).catch(() => {});
+    });
+  });
 
   // Developer CLI bridge (Windows and Linux). The Android build leaves the module out.
   onMount(() => {

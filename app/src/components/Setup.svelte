@@ -3,6 +3,7 @@
   import TextInput from '@3pino/ui-kit-web/TextInput.svelte';
   import ConnectionState from '@3pino/app-kit-web/pinohub/ConnectionState.svelte';
   import { openPinohub } from '@3pino/app-kit-web/pinohub';
+  import { registeredName } from '../lib/account';
   import { Api, isConnectionError } from '../lib/api';
   import { causeOf, causeText } from '../lib/connectionCause';
   import { errorText } from '../lib/errors';
@@ -31,7 +32,7 @@
       let token = '';
       // 名前は Pinohub が持つ tailnet の名前（サーバーの上限は 60 文字）。答えなければ、前の名前
       const told = pinohub.server?.deviceName || session.saved?.deviceName || (isAndroid ? 'Android' : 'このパソコン');
-      const deviceName = [...told].slice(0, 60).join('');
+      const deviceName = registeredName(told);
       // 制限を強制できるのは Android だけ（デスクトップ版は、友達の状況を見るダッシュボードとして使う）
       if (isAndroid) {
         const r = await api.registerDevice(deviceName, 'android', pinohub.server?.deviceId);
