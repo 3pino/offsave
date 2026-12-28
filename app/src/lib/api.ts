@@ -102,6 +102,8 @@ export class Api {
       platform,
       pinohub_device: pinohubDevice || undefined,
     });
+  /** このデバイスの登録の名前を変える */
+  renameDevice = (id: string, name: string) => this.req<{ ok: boolean }>('PUT', `/devices/${id}/name`, { name });
   removeDevice = (id: string) => this.req<{ ok: boolean }>('DELETE', `/devices/${id}`);
 
   status = (userId: string) => this.req<UserStatus>('GET', `/users/${userId}/status`);
