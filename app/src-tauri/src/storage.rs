@@ -529,6 +529,43 @@ mod tests {
     }
 
     #[test]
+    fn android_backups_leave_out_what_signs_in() {
+        let manifest = include_str!("../gen/android/app/src/main/AndroidManifest.xml");
+        assert!(manifest.contains(r#"android:fullBackupContent="@xml/backup_rules""#));
+        assert!(manifest.contains(r#"android:dataExtractionRules="@xml/data_extraction_rules""#));
+
+        let dir = TestDir::new("backup");
+        let paths = WorksHome::from_android_files_dir(dir.path())
+            .unwrap()
+            .app(APP_ID)
+            .unwrap();
+        let secrets: Vec<_> = paths
+            .secrets_dir()
+            .strip_prefix(dir.path())
+            .unwrap()
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().into_owned())
+            .collect();
+        // The native part keeps the token in its preferences too
+        let prefs = include_str!("../plugins/enforcer/android/src/main/java/dev/offsave/enforcer/Prefs.kt");
+        assert!(prefs.contains(r#"getSharedPreferences("offsave", Context.MODE_PRIVATE)"#));
+
+        let until_11 = include_str!("../gen/android/app/src/main/res/xml/backup_rules.xml");
+        let since_12 = include_str!("../gen/android/app/src/main/res/xml/data_extraction_rules.xml");
+        for (domain, path) in [
+            ("file", secrets.join("/")),
+            ("sharedpref", "offsave.xml".to_string()),
+            // Older versions kept the session in the WebView's storage, and it stays there
+            ("root", "app_webview".to_string()),
+        ] {
+            let rule = format!(r#"<exclude domain="{domain}" path="{path}" />"#);
+            assert_eq!(until_11.matches(&rule).count(), 1, "{rule}");
+            // Cloud backup and device-to-device transfer
+            assert_eq!(since_12.matches(&rule).count(), 2, "{rule}");
+        }
+    }
+
+    #[test]
     fn session_round_trip_and_clear_removes_backups_and_temps() {
         let dir = TestDir::new("session");
         let secrets = dir.path().join("secrets");

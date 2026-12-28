@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Keep in step with data_extraction_rules.xml -->
+<full-backup-content>
+    <!-- What signs this device in: the session file, the native part's copy of it, and the WebView's storage,
+         where older versions kept it -->
+    <exclude domain="file" path="3pino-works/offsave/secrets" />
+    <exclude domain="sharedpref" path="offsave.xml" />
+    <exclude domain="root" path="app_webview" />
+</full-backup-content>

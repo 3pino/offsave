@@ -81,6 +81,12 @@ pub fn run() {
     };
     #[cfg(not(desktop))]
     let desktop_paths: Option<tauri_kit::app_paths::AppPaths> = None;
+    // Held while this process runs: a later version does not move the data folder into `app/` meanwhile
+    let _in_use = desktop_paths.as_ref().and_then(|paths| {
+        tauri_kit::app_paths::layout::hold(paths)
+            .map_err(|e| eprintln!("[storage] failed to mark the data folder in use: {e}"))
+            .ok()
+    });
 
     // Register single-instance before every other plugin (desktop only; shared helper in tauri-kit).
     let builder = tauri::Builder::default()
