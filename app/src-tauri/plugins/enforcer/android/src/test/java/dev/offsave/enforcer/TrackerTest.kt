@@ -93,7 +93,7 @@ class TrackerTest {
     tr.onForeground("android:g", t0)
     assertTrue(tr.decide(t0).verdict is Verdict.Grace)
     tr.startPendingGraces(t0)
-    // 再起動（猶予の開始が保存されていて、アプリを開き直しても戻らない）
+    // 再起動（猶予の開始が保存されていて、アプリを起動し直しても戻らない）
     val tr2 = Tracker(store)
     tr2.onForeground("android:g", t0 + 120_000)
     assertTrue(tr2.decide(t0 + 120_000).verdict is Verdict.Block)
