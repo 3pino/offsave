@@ -1,6 +1,6 @@
 # Offsave 設計メモ(決定事項)
 
-最終更新: v0.3.21-beta.1
+最終更新: v0.3.23
 
 友達同士で互いのスクリーンタイムを管理するツール。監視と制限は Android で行う。Windows / Linux 版はダッシュボードのみ。
 Tailscale(ノード共有)の上でだけ動き、[Disnans](https://github.com/3pino/disnans) と同じ土台を使う。
@@ -106,6 +106,7 @@ Tailscale(ノード共有)の上でだけ動き、[Disnans](https://github.com/3
 ### サーバーとの接続
 
 - デバイスは、メッセージを Pinohub の `up` で送り、返事の方針を Pinohub の push で受ける（`Link.kt`）。アプリの画面の REST は、Pinohub が持つアドレスの `/offsave` に直接つなぐ。サーバーの決まりは pino-works-server の `crates/offsave/README.md`。
+- デバイスの名前は、Pinohub から受け取る tailnet の名前。Android は、名前が変わったら登録済みの名前も変える（`PUT /api/devices/{id}/name`）。
 - 返事には送ったときの `ref` が付き、最新の `ref` に合うものだけで利用区間を「届いた」として消す（ルールの変更で届く方針は `ref` が無い）。送れない間の区間は保存し、つながってから送る（サーバーが受けるのは 48 時間前まで）。
 - Pinohub が無い・停止中・未設定、サーバーが停止中のいずれでも、制限は最後に受け取った方針で続く。
 - Pinohub のアドレスが変わった場合は、まずハートビートのみを送る。同じサーバーなら（トークンが受け付けられれば）、同じデバイスとして続け、残りを送る。

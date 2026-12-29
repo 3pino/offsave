@@ -1,6 +1,6 @@
 # Offsave
 
-最終更新: v0.3.21-beta.1
+最終更新: v0.3.23
 
 [![CI](https://github.com/3pino/offsave/actions/workflows/ci.yml/badge.svg)](https://github.com/3pino/offsave/actions/workflows/ci.yml)
 
@@ -50,7 +50,7 @@
 
 ### 3. アプリを開く
 
-アプリを起動して「同意して接続する」を押します。Offsave にアドレスの設定はありません。Pinohub のサーバーに接続します。
+アプリを起動して「同意して接続する」を押します。Offsave にアドレスの設定はありません。Pinohub のサーバーに接続します。デバイスの名前は、tailnet の名前です（Pinohub v0.3.20 以降。それより前で登録すると「Android」になります）。
 
 - Pinohub が停止していたり、サーバーに接続できなかったりする間も、Android の制限は最後に受け取った内容で続きます。
 - Pinohub のサーバーを別のサーバーに変えると、Android では最初の画面が出ます。登録し直すまで、今の制限は続きます。
