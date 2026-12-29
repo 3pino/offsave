@@ -33,7 +33,7 @@ tauri-kit = { git = "https://github.com/3pino/tauri-kit", tag = "v0.23.0" }
 tauri-plugin-pinohub = { git = "https://github.com/3pino/tauri-kit", tag = "v0.23.0" }
 # 診断ログ（記録・秘密除去・プレビュー・保存・共有・サーバー送信）
 tauri-plugin-diag = { git = "https://github.com/3pino/tauri-kit", tag = "v0.23.0" }
-# 更新の前に保存して終了し（Android は保存のみ）、元の状態で開き直す
+# 更新の前に保存して終了し（Android は保存のみ）、元の状態で再起動する
 tauri-plugin-update-restart = { git = "https://github.com/3pino/tauri-kit", tag = "v0.23.0" }
 
 # アプリ自身の更新（デスクトップ）。Android は apk-updater で APK を取って入れる。
