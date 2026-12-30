@@ -50,7 +50,7 @@ class PauseAlarm : BroadcastReceiver() {
     val agent = Agent.get(context)
     if (agent.pause.watching) return
     dev.threepino.diag.NativeLog.w("pause", "nobody was watching the pause, so accessibility is restored")
-    agent.pause.restoreNow()
+    agent.pause.restoreNow("nobody watching")
     agent.start()
     agent.syncKeepAlive()
   }

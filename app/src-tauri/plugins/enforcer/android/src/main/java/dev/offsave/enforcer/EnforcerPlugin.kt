@@ -73,7 +73,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
   @Command
   fun clear(invoke: Invoke) {
     dev.threepino.diag.NativeLog.i("enforcer", "cleared")
-    agent.pause.restoreNow()
+    agent.pause.restoreNow("cleared")
     agent.stop(bye = true)
     agent.prefs.clear()
     agent.stateStore.clear()

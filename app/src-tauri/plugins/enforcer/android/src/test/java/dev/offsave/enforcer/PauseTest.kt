@@ -95,6 +95,38 @@ class PauseTest {
     )
   }
 
+  // ---- 使用状況の出来事から、いまの前面を分かる ----
+
+  private val app = "jp.ne.paypay.android.app"
+  private val home = "com.android.launcher3"
+  private fun front(pkg: String) = Moved(pkg, true)
+  private fun gone(pkg: String) = Moved(pkg, false)
+
+  @Test
+  fun theAppThatStartedThePauseIsInFrontUntilAnEventSaysOtherwise() {
+    assertEquals(app, FrontApp.after(emptyList(), app))
+    assertEquals(app, FrontApp.after(listOf(gone(home), front(app)), app))
+    assertEquals(home, FrontApp.after(listOf(front(app), gone(app), front(home)), app))
+    assertNull(FrontApp.after(listOf(front(app), gone(app)), app))
+  }
+
+  @Test
+  fun eventsFromBeforeTheAppCameToFrontDoNotCount() {
+    // 読む範囲に入る、前のアプリの出来事は、そのアプリが前面になった出来事より前に並ぶ
+    assertEquals(app, FrontApp.after(listOf(front(home), gone(home), front(app)), app))
+  }
+
+  @Test
+  fun screensOfTheSameAppKeepItInFront() {
+    assertEquals(app, FrontApp.after(listOf(front(app), gone(app), front(app)), app))
+  }
+
+  @Test
+  fun leavingIsSeenEvenWithoutTheEventOfTheStart() {
+    // 前面になった出来事が範囲より前でも、後の入れ替わりで分かる
+    assertEquals(home, FrontApp.after(listOf(gone(app), front(home)), app))
+  }
+
   @Test
   fun endsWhenTheServiceNoLongerHoldsTheProcess() {
     // 使用が制限されたときなど。対象のアプリが前面でも戻す

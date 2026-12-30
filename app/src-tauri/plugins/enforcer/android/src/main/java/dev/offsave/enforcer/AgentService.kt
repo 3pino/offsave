@@ -95,7 +95,7 @@ class AgentService : Service() {
       // 常駐できないまま一時停止が残ると監視が戻らなくなるので、すぐ戻す
       if (agent.prefs.configured) {
         agent.start()
-        agent.pause.restoreNow()
+        agent.pause.restoreNow("no foreground service")
       }
       stopSelf()
       return START_NOT_STICKY
@@ -117,7 +117,7 @@ class AgentService : Service() {
       dev.threepino.diag.NativeLog.w("agent-service", "not in the foreground")
       gate.stopped()
       gate.failed()
-      agent.pause.restoreNow()
+      agent.pause.restoreNow("not in the foreground")
     }
     agent.start()
     // 一時停止の開始を待っていれば、ここで Accessibility を外す
