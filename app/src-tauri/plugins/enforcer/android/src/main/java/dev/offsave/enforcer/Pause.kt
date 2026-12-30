@@ -117,8 +117,9 @@ class Pause(private val agent: Agent) {
     /**
      * 使用状況を読む範囲の余裕。Android は出来事の時刻を、デバイスの時計とのずれが 2 秒を超えるまで前の基準で付ける
      * （時計が合わせ直された後）。いまの時刻までで区切ると、前面が変わった出来事を読み落とし、一時停止が終わらなくなる。
+     * Android の 2 秒より広く取る。
      */
-    private const val CLOCK_MARGIN_MS = 10_000L
+    private const val CLOCK_MARGIN_MS = 3_000L
 
     /** 前面と見なさないもの。権限のダイアログなどが前面に出ても、決済の最中の一時停止を終えない。 */
     private val IGNORED = setOf(
