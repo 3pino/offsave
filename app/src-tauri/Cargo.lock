@@ -2657,6 +2657,7 @@ dependencies = [
  "tauri-plugin-pinohub",
  "tauri-plugin-process",
  "tauri-plugin-shizuku",
+ "tauri-plugin-theme",
  "tauri-plugin-update-restart",
  "tauri-plugin-updater",
 ]
@@ -4244,6 +4245,20 @@ dependencies = [
  "tracing",
  "windows-sys 0.61.2",
  "zbus",
+]
+
+[[package]]
+name = "tauri-plugin-theme"
+version = "0.1.0"
+source = "git+https://github.com/3pino/tauri-kit?tag=v0.24.1#39aabd3153b45bfb800d997769bebf2b2eb409aa"
+dependencies = [
+ "app-paths",
+ "notify",
+ "open",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-plugin",
 ]
 
 [[package]]
