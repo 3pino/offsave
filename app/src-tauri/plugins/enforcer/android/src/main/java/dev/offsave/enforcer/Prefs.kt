@@ -51,6 +51,11 @@ class Prefs(context: Context) {
       sp.edit().putString("pause_package", v).commit()
     }
 
+  /** この一時停止で、[AlsoPaused] の Accessibility も外した。 */
+  var pausedAlso: Boolean
+    get() = sp.getBoolean("paused_also", false)
+    set(v) = sp.edit().putBoolean("paused_also", v).apply()
+
   /** 一時停止を始めた時刻（デバイスの時計。UsageStats の出来事と同じ基準）。 */
   var pauseStartedAt: Long
     get() = sp.getLong("pause_started_at", 0)

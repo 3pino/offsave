@@ -19,6 +19,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- 一時停止で一緒に Accessibility を外すアプリ（AlsoPaused） -->
+        <package android:name="dev.widfull.app" />
         <!-- 対応していないブラウザを見つける -->
         <intent>
             <action android:name="android.intent.action.VIEW" />

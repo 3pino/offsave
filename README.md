@@ -1,6 +1,6 @@
 # Offsave
 
-最終更新: v0.3.23
+最終更新: v0.3.25
 
 [![CI](https://github.com/3pino/offsave/actions/workflows/ci.yml/badge.svg)](https://github.com/3pino/offsave/actions/workflows/ci.yml)
 
@@ -64,7 +64,7 @@
 
 ### 決済アプリを使うとき
 
-PayPay など一部のアプリは、 Offsave が Accessibility を使っていることを検知し動作しなくなります。Offsave は、そのアプリを開いている間のみ、Accessibility を無効化することができます。対象のアプリは、「設定」の「一時停止するアプリ」で決めます。一覧はサーバーの全員で 1 つで、誰でも追加・削除できます。追加・削除すると、全員に通知されます。
+PayPay など一部のアプリは、 Offsave が Accessibility を使っていることを検知し動作しなくなります。Offsave は、そのアプリを開いている間のみ、Accessibility を無効化することができます。[Widfull](https://github.com/3pino/widfull)（v0.0.6 以降）の Accessibility も一緒に無効化します。対象のアプリは、「設定」の「一時停止するアプリ」で決めます。一覧はサーバーの全員で 1 つで、誰でも追加・削除できます。追加・削除すると、全員に通知されます。
 
 - 「監視を一時停止するアプリ」を開いているとき、利用時間はカウントされます。
 - 「監視を一時停止するアプリ」を開いているとき、制限の表示（ブロック）はできません。
