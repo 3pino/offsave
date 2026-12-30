@@ -42,6 +42,23 @@ object ServiceList {
     value.orEmpty().split(':').any { isSame(it, pkg, cls) }
 }
 
+/** 使用状況の出来事の 1 つ（`front` は前面になった、false は前面でなくなった）。 */
+data class Moved(val pkg: String, val front: Boolean)
+
+object FrontApp {
+  /**
+   * 一時停止を始めたアプリ `start` が前面になった出来事から後を順にたどった、いまの前面（分からなければ null）。
+   * `events` は古い順。`start` が前面になった出来事が無ければ（それより前から前面にあった）、すべてたどる。
+   */
+  fun after(events: List<Moved>, start: String): String? {
+    var fg: String? = start
+    for (e in events.drop(events.indexOfFirst { it.front && it.pkg == start }.coerceAtLeast(0))) {
+      if (e.front) fg = e.pkg else if (fg == e.pkg) fg = null
+    }
+    return fg
+  }
+}
+
 /** 一時停止をいつ終えるかの判定（画面や時計に依存しない部分）。 */
 object PausePlan {
   /** これを超えたら、アプリがまだ前面でも戻す（監視が戻らないままにならないように）。 */
@@ -97,6 +114,11 @@ class Pause(private val agent: Agent) {
     private const val ENABLED = "enabled_accessibility_services"
     private const val ENABLED_FLAG = "accessibility_enabled"
     private const val TICK_MS = 700L
+    /**
+     * 使用状況を読む範囲の余裕。Android は出来事の時刻を、デバイスの時計とのずれが 2 秒を超えるまで前の基準で付ける
+     * （時計が合わせ直された後）。いまの時刻までで区切ると、前面が変わった出来事を読み落とし、一時停止が終わらなくなる。
+     */
+    private const val CLOCK_MARGIN_MS = 10_000L
 
     /** 前面と見なさないもの。権限のダイアログなどが前面に出ても、決済の最中の一時停止を終えない。 */
     private val IGNORED = setOf(
@@ -113,7 +135,9 @@ class Pause(private val agent: Agent) {
 
   private var fg: String? = null
   private var unknownSince = 0L
-  private var lastQuery = 0L
+  /** 前面を追い始めたアプリと、その時（`elapsedRealtime`。時計が変わっても、同じ長さを読む）。 */
+  private var loopPkg = ""
+  private var loopElapsed = 0L
   /** Accessibility が最後に記録した前面のアプリ（画面オフは null）。 */
   private var front: String? = null
 
@@ -200,25 +224,25 @@ class Pause(private val agent: Agent) {
   fun resume() {
     val pkg = activePackage ?: return
     if (!ready) {
-      end(pkg, canRestore = canWriteSecure)
+      end(pkg, canRestore = canWriteSecure, why = "no permission")
       return
     }
     startLoop(pkg, agent.prefs.pauseStartedAt)
   }
 
   /** 画面が消えた。 */
-  fun onScreenOff() = restoreNow()
+  fun onScreenOff() = restoreNow("screen off")
 
   /**
    * 一時停止中なら、いま戻す（画面オフ・連携の解除など）。メインのスレッドで呼んだときは、戻る前に書き終える
    * （連携の解除は、このあとすぐに設定を消すので、後回しにすると戻せない）。
    */
-  fun restoreNow() {
+  fun restoreNow(why: String) {
     val pkg = activePackage ?: return
     if (Looper.myLooper() == Looper.getMainLooper()) {
-      end(pkg, canRestore = canWriteSecure)
+      end(pkg, canRestore = canWriteSecure, why = why)
     } else {
-      main.post { end(pkg, canRestore = canWriteSecure) }
+      main.post { end(pkg, canRestore = canWriteSecure, why = why) }
     }
   }
 
@@ -227,8 +251,10 @@ class Pause(private val agent: Agent) {
     watching = true
     fg = pkg
     unknownSince = 0
-    lastQuery = since
-    main.post { tickNow() }
+    loopPkg = pkg
+    loopElapsed = SystemClock.elapsedRealtime() - (System.currentTimeMillis() - since).coerceAtLeast(0)
+    // 前面になった出来事が記録されてから読む
+    main.postDelayed(tick, TICK_MS)
   }
 
   private val tick = Runnable { tickNow() }
@@ -251,7 +277,16 @@ class Pause(private val agent: Agent) {
       held = AgentService.holds(context),
     )
     when (step) {
-      is PausePlan.Step.End -> end(current, canRestore = canWriteSecure)
+      is PausePlan.Step.End -> {
+        val why = when {
+          !AgentService.holds(context) -> "not held"
+          !power.isInteractive -> "screen off"
+          fg == null -> "front unknown"
+          fg != current -> "left"
+          else -> "time limit"
+        }
+        end(current, canRestore = canWriteSecure, why = why)
+      }
       is PausePlan.Step.Keep -> {
         if (step.pkg != current) {
           agent.prefs.pausePackage = step.pkg
@@ -269,24 +304,26 @@ class Pause(private val agent: Agent) {
     PauseAlarm.set(context)
   }
 
-  /** UsageStats の出来事から、前面のアプリを更新する。変わったら、利用時間の記録にも反映する。 */
+  /**
+   * UsageStats の出来事から、前面のアプリを更新する。変わったら、利用時間の記録にも反映する。
+   * 出来事の時刻は時計とずれるので（[CLOCK_MARGIN_MS]）、時刻では区切らず、毎回、始めた時からの出来事を順にたどる。
+   */
   private fun readForeground(now: Long) {
     val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
     val before = fg
     try {
-      // 少し重ねて読む（出来事の記録が遅れて届くことがある）。ただし、始めた時刻より前は読まない（前のアプリの出来事を、いまの前面と取り違えない）
-      val startedAt = agent.prefs.pauseStartedAt
-      val events = usm.queryEvents(maxOf(startedAt, lastQuery - 500), now)
+      val span = SystemClock.elapsedRealtime() - loopElapsed
+      val events = usm.queryEvents(now - span - CLOCK_MARGIN_MS, now + CLOCK_MARGIN_MS)
+      val moved = ArrayList<Moved>()
       val e = UsageEvents.Event()
       while (events.hasNextEvent()) {
         events.getNextEvent(e)
-        if (e.timeStamp < startedAt) continue
         when (e.eventType) {
-          @Suppress("DEPRECATION") UsageEvents.Event.MOVE_TO_FOREGROUND -> fg = e.packageName
-          @Suppress("DEPRECATION") UsageEvents.Event.MOVE_TO_BACKGROUND -> if (fg == e.packageName) fg = null
+          @Suppress("DEPRECATION") UsageEvents.Event.MOVE_TO_FOREGROUND -> moved.add(Moved(e.packageName, true))
+          @Suppress("DEPRECATION") UsageEvents.Event.MOVE_TO_BACKGROUND -> moved.add(Moved(e.packageName, false))
         }
       }
-      lastQuery = now
+      fg = FrontApp.after(moved, loopPkg)
     } catch (e: Exception) {
       logDiagWarning("pause", "failed to read foreground app", e)
     }
@@ -296,7 +333,7 @@ class Pause(private val agent: Agent) {
   }
 
   /** 戻す。`canRestore` が false（権限が無い）なら、戻せないので、状態だけ消す（友達には「監視が外れた」として届く）。 */
-  private fun end(pkg: String, canRestore: Boolean) {
+  private fun end(pkg: String, canRestore: Boolean, why: String) {
     main.removeCallbacks(tick)
     val prefs = agent.prefs
     if (prefs.pausePackage == null) return
@@ -329,7 +366,8 @@ class Pause(private val agent: Agent) {
     watching = false
     alarmSetAt = 0
     PauseAlarm.cancel(context)
-    NativeLog.i("pause", "ended restored=$canRestore")
+    val seconds = (System.currentTimeMillis() - prefs.pauseStartedAt) / 1_000
+    NativeLog.i("pause", "ended restored=$canRestore why=$why after=${seconds}s")
     // 戻せなかったとき（権限が無い）だけは、監視が外れたままなので、友達に通知する
     if (!canRestore) {
       // 前面のアプリを追えなくなるので、区間を閉じる
