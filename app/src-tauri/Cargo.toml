@@ -35,6 +35,8 @@ tauri-plugin-pinohub = { git = "https://github.com/3pino/tauri-kit", tag = "v0.2
 tauri-plugin-diag = { git = "https://github.com/3pino/tauri-kit", tag = "v0.24.1" }
 # 更新の前に保存して終了し（Android は保存のみ）、元の状態で再起動する
 tauri-plugin-update-restart = { git = "https://github.com/3pino/tauri-kit", tag = "v0.24.1" }
+# The theme shared by the apps (works' docs/themes.md)
+tauri-plugin-theme = { git = "https://github.com/3pino/tauri-kit", tag = "v0.24.1" }
 
 # アプリ自身の更新（デスクトップ）。Android は apk-updater で APK を取って入れる。
 # 登録は tauri-kit の with_updater だが、権限（updater:default など）を見つけるために、直接の依存にも置く

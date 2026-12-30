@@ -14,6 +14,8 @@
   import UpdateSettings from '@3pino/app-kit-web/updater/UpdateSettings.svelte';
   import DiagnosticsPage from '@3pino/app-kit-web/diag/DiagnosticsPage.svelte';
   import DiagnosticsRow from '@3pino/app-kit-web/diag/DiagnosticsRow.svelte';
+  import ThemeSettings from '@3pino/app-kit-web/theme/ThemeSettings.svelte';
+  import { theme } from '../lib/theme';
   import { isConnectionError } from '../lib/api';
   import { buildDiagContext } from '../lib/diagContext';
   import { errorText } from '../lib/errors';
@@ -206,6 +208,12 @@
       <p class="muted small">タイムゾーンと 1 日の始まりの変更は、友達に通知されます。週の始まりは、週の合計と棒グラフの表示にのみ使います。</p>
     {/if}
   </Section>
+
+  {#if theme.state?.available}
+    <Section title="外観">
+      <ThemeSettings {theme} />
+    </Section>
+  {/if}
 
   <!-- バージョンは一番下。新しい版や、うまくいかなかったときだけ、その状態と操作を出す（「最新です」はトーストで表示する） -->
   <Section title="アプリについて">
