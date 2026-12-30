@@ -1,6 +1,6 @@
 # Offsave 設計メモ(決定事項)
 
-最終更新: v0.3.24-beta.1
+最終更新: v0.3.25
 
 友達同士で互いのスクリーンタイムを管理するツール。監視と制限は Android で行う。Windows / Linux 版はダッシュボードのみ。
 Tailscale(ノード共有)の上でだけ動き、[Disnans](https://github.com/3pino/disnans) と同じ土台を使う。
@@ -157,7 +157,8 @@ Tailscale(ノード共有)の上でだけ動き、[Disnans](https://github.com/3
   - 前面の検知は、外している間だけ UsageStats で 0.7 秒ごとに読む。利用時間はその間も数える。制限の表示（オーバーレイ）はできない。
   - 戻す条件: 別のアプリが前面に来た・画面オフ・30 分経過・連携の解除。プロセスの再起動後は、続きを引き受けて戻す。
   - 必要な権限: `WRITE_SECURE_SETTINGS`（画面からは付けられない。「このデバイスの監視」から、Shizuku を通して付ける。PC と USB で `adb shell pm grant` を 1 回でもよい）と、使用状況へのアクセス。
-  - 全部オフにせず、Offsave の項目のみを外す（Bitwarden など、ほかの項目に触れない）。空になるときは、空文字でなく設定ごと消す。
+  - 全部オフにせず、Offsave と Widfull の項目のみを外す（Bitwarden など、ほかの項目に触れない）。空になるときは、空文字でなく設定ごと消す。
+  - Widfull（ロック画面のアプリ）の Accessibility が有効なら、同じ書き込みで一緒に外して戻す（`AlsoPaused`）。決済アプリはどのアプリの Accessibility があっても動かず、2 つのアプリが同じ設定を書き換えると片方の項目が消えることがあるので、書くのは Offsave だけにする。署名が本物の Widfull と合うときだけ外し、`content://dev.widfull.app.pause` で伝える（Widfull が権限の不足を Pinohub に返さないように）。一覧は渡さない。
 - Accessibility のイベントで気づいた直後に外す。
 
 ## 6. 関係の解消

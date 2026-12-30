@@ -17,7 +17,7 @@ import dev.threepino.diag.NativeLog
 
 /**
  * 「enabled_accessibility_services」（コロン区切りの `パッケージ/クラス`）の読み書き。
- * 外すのは offsave のサービスだけで、他のアプリの項目には触れない。
+ * 外すのは offsave と [AlsoPaused] のサービスだけで、他のアプリの項目には触れない。
  */
 object ServiceList {
   /** 項目が、このパッケージ・クラスのサービスか。クラスは `.Name`（短い形）のこともある。 */
@@ -84,7 +84,8 @@ object PausePlan {
 /**
  * 決済アプリなど、Accessibility を使っているデバイスでは動かないアプリのための、一時停止。
  *
- * 友達が決めたアプリが前面に来たら、offsave の Accessibility だけを自分で外し、そのアプリから離れたら戻す。
+ * 友達が決めたアプリが前面に来たら、offsave の Accessibility（と、有効な [AlsoPaused] のもの）を自分で外し、
+ * そのアプリから離れたら戻す。
  * 外している間は、使用状況（UsageStats）で前面のアプリを見て、利用時間は数え続ける（制限の表示だけができない）。
  * 外す・戻すは友達に通知する。戻らないままにならないよう、画面オフ・時間切れ・再起動でも戻す。
  * 外す前に常駐サービスを前景にする（[PauseBegin]）。プロセスが終わったときは、アラームで戻す（[PauseAlarm]）。
@@ -173,13 +174,22 @@ class Pause(private val agent: Agent) {
   /** Accessibility を外す。常駐サービスが前景になったあとで [starter] から呼ばれる。 */
   private fun remove(pkg: String): Boolean {
     val prefs = agent.prefs
+    // 戻すものを先に残す（外した直後にプロセスが終了しても戻せるように）
+    val also = AlsoPaused.enabled(context)
+    prefs.pausedAlso = also
     prefs.pausePackage = pkg
     prefs.pauseStartedAt = System.currentTimeMillis()
-    if (!write { ServiceList.without(it, context.packageName, serviceClass) }) {
+    val removed = write {
+      val own = ServiceList.without(it, context.packageName, serviceClass)
+      if (also) ServiceList.without(own, AlsoPaused.PACKAGE, AlsoPaused.SERVICE) else own
+    }
+    if (!removed) {
       prefs.pausePackage = null
+      prefs.pausedAlso = false
       NativeLog.w("pause", "failed to begin pause")
       return false
     }
+    if (also) AlsoPaused.tell(context, "pause")
     NativeLog.i("pause", "started")
     // 一時停止・再開は、友達に通知しない（対象のアプリは友達が決めていて、ハートビートの paused で状態は見える）
     startLoop(pkg, prefs.pauseStartedAt)
@@ -291,7 +301,12 @@ class Pause(private val agent: Agent) {
     val prefs = agent.prefs
     if (prefs.pausePackage == null) return
     if (canRestore) {
-      val ok = write { ServiceList.with(it, context.packageName, serviceClass) }
+      // 一時停止の間にアンインストールされていたら、戻さない
+      val also = prefs.pausedAlso && AlsoPaused.genuine(context)
+      val ok = write {
+        val own = ServiceList.with(it, context.packageName, serviceClass)
+        if (also) ServiceList.with(own, AlsoPaused.PACKAGE, AlsoPaused.SERVICE) else own
+      }
       if (ok) {
         try {
           Settings.Secure.putInt(context.contentResolver, ENABLED_FLAG, 1)
@@ -307,6 +322,9 @@ class Pause(private val agent: Agent) {
       }
     }
     if (canRestore) restoringUntil = SystemClock.elapsedRealtime() + 10_000L
+    // 戻せなかったときも伝える（相手が、外れていることを出せるように）
+    if (prefs.pausedAlso) AlsoPaused.tell(context, "resume")
+    prefs.pausedAlso = false
     prefs.pausePackage = null
     watching = false
     alarmSetAt = 0
