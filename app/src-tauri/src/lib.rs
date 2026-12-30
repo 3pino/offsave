@@ -118,8 +118,6 @@ pub fn run() {
         ])
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_diag::init(build_diag_config()))
-        // The theme shared by the apps (a phone has none yet)
-        .plugin(tauri_plugin_theme::init(storage::APP_ID))
         // Desktop updater (updater and process plugins). No-op on Android.
         .with_updater();
     let builder = with_shared_plugins(builder);
