@@ -35,6 +35,17 @@ class AppIconArgs {
   lateinit var pkg: String
 }
 
+@InvokeArg
+class SwitchArgs {
+  var on: Boolean = false
+}
+
+@InvokeArg
+class GrayscaleAppArgs {
+  lateinit var pkg: String
+  var color: Boolean = false
+}
+
 /**
  * WebView（Svelte の画面）から、Android の強制の仕組みを操作するインターフェース。
  * 命令の名前と権限は build.rs と permissions/default.toml に対応する。
@@ -48,6 +59,8 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
 
   init {
     Diag.init(activity)
+    // 強制停止などで白黒が残っていれば、アプリを開いた時点で戻す
+    activity.runOnUiThread { agent.grayscale.sync() }
   }
 
   @Command
@@ -74,6 +87,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
   fun clear(invoke: Invoke) {
     dev.threepino.diag.NativeLog.i("enforcer", "cleared")
     agent.pause.restoreNow("cleared")
+    activity.runOnUiThread { agent.grayscale.setEnabled(false) }
     agent.stop(bye = true)
     agent.prefs.clear()
     agent.stateStore.clear()
@@ -83,6 +97,8 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
 
   @Command
   fun status(invoke: Invoke) {
+    // 権限を付け直した直後にも、画面の色を合わせる
+    agent.grayscale.sync()
     invoke.resolve(statusObject())
   }
 
@@ -105,6 +121,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     o.put("usageAccess", a.pause.hasUsageAccess)
     o.put("pauseApps", a.tracker.policy?.pauseApps?.size ?: 0)
     o.put("packageName", activity.packageName)
+    o.put("grayscale", a.grayscale.enabled)
     o.put("batteryUnrestricted", f.batteryUnrestricted)
     o.put(
       "notifications",
@@ -120,6 +137,53 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     o.put("foreground", a.tracker.foregroundKey ?: JSONObject.NULL)
     o.put("ruleCount", a.tracker.policy?.rules?.size ?: 0)
     return o
+  }
+
+  private fun grayscaleObject(): JSObject {
+    val g = agent.grayscale
+    val apps = JSArray()
+    g.colorApps.forEach { apps.put(it) }
+    val o = JSObject()
+    o.put("enabled", g.enabled)
+    o.put("breakLeftMs", g.breakLeftMs())
+    o.put("colorApps", apps)
+    return o
+  }
+
+  /** 白黒表示の設定と状態。 */
+  @Command
+  fun grayscale(invoke: Invoke) {
+    invoke.resolve(grayscaleObject())
+  }
+
+  @Command
+  fun setGrayscale(invoke: Invoke) {
+    val on = invoke.parseArgs(SwitchArgs::class.java).on
+    activity.runOnUiThread {
+      agent.grayscale.setEnabled(on)
+      if (on) GrayscaleTile.requestAdd(activity)
+      invoke.resolve(grayscaleObject())
+    }
+  }
+
+  /** カラーで表示するアプリの切り替え。 */
+  @Command
+  fun setGrayscaleApp(invoke: Invoke) {
+    val args = invoke.parseArgs(GrayscaleAppArgs::class.java)
+    activity.runOnUiThread {
+      agent.grayscale.setColor(args.pkg, args.color)
+      invoke.resolve(grayscaleObject())
+    }
+  }
+
+  /** 5 分間カラーの開始と終了。 */
+  @Command
+  fun setGrayscaleBreak(invoke: Invoke) {
+    val on = invoke.parseArgs(SwitchArgs::class.java).on
+    activity.runOnUiThread {
+      agent.grayscale.setBreak(on)
+      invoke.resolve(grayscaleObject())
+    }
   }
 
   /** 通知の設定（種類ごとのチャンネルをここで変えられる）。 */

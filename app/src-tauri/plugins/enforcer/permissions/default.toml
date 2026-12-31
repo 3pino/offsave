@@ -11,4 +11,8 @@ permissions = [
   "allow-take-settings-request",
   "allow-installed-apps",
   "allow-app-icon",
+  "allow-grayscale",
+  "allow-set-grayscale",
+  "allow-set-grayscale-app",
+  "allow-set-grayscale-break",
 ]

@@ -8,6 +8,10 @@ const COMMANDS: &[&str] = &[
     "take_settings_request",
     "installed_apps",
     "app_icon",
+    "grayscale",
+    "set_grayscale",
+    "set_grayscale_app",
+    "set_grayscale_break",
 ];
 
 fn main() {

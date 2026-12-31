@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import CirclePause from '@lucide/svelte/icons/circle-pause';
+  import Contrast from '@lucide/svelte/icons/contrast';
   import Eye from '@lucide/svelte/icons/eye';
   import ShieldCheck from '@lucide/svelte/icons/shield-check';
   import Smartphone from '@lucide/svelte/icons/smartphone';
@@ -36,6 +37,7 @@
   import { watchSubSlide } from '@3pino/ui-kit-web/slide.svelte';
   import ProtectionPanel from './ProtectionPanel.svelte';
   import SettingsDevices from './SettingsDevices.svelte';
+  import SettingsGrayscale from './SettingsGrayscale.svelte';
   import SettingsHidden from './SettingsHidden.svelte';
   import SettingsPauseApps from './SettingsPauseApps.svelte';
 
@@ -157,6 +159,8 @@
   <SettingsHidden onback={closeSub} />
 {:else if ui.settingsSub === 'pause'}
   <SettingsPauseApps onback={closeSub} />
+{:else if ui.settingsSub === 'grayscale'}
+  <SettingsGrayscale onback={closeSub} />
 {:else if ui.settingsSub === 'friends'}
   <Friends onback={closeSub} />
 {:else if ui.settingsSub === 'diag'}
@@ -186,6 +190,9 @@
     <SettingRow name="デバイス" icon={Smartphone} onclick={() => (ui.settingsSub = 'devices')} />
     <SettingRow name="非表示のアプリ" icon={Eye} onclick={() => (ui.settingsSub = 'hidden')} />
     <SettingRow name="一時停止するアプリ" description="開いている間は、監視を停止する" icon={CirclePause} onclick={() => (ui.settingsSub = 'pause')} />
+    {#if isAndroid}
+      <SettingRow name="白黒表示" icon={Contrast} onclick={() => (ui.settingsSub = 'grayscale')} />
+    {/if}
   </Section>
 
   <Section title="日付と時間">
