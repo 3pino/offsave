@@ -66,8 +66,6 @@ object Notices {
 
   fun ensureChannels(context: Context) {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    // 以前の、つねに出ていた「動作中の表示」は消す
-    runCatching { nm.deleteNotificationChannel("service") }
     nm.createNotificationChannel(
       NotificationChannel(CHANNEL_SERVICE, "このデバイスの監視の停止", NotificationManager.IMPORTANCE_LOW).apply {
         description = "監視の一時停止中と、Accessibility が無効の間に表示します"
@@ -80,8 +78,6 @@ object Notices {
         setShowBadge(false)
       },
     )
-    // 以前は「友達の通知」チャンネル 1 つだった。種類ごとに分けたので消す
-    nm.deleteNotificationChannel("friends")
     nm.createNotificationChannelGroup(NotificationChannelGroup(GROUP_EVENTS, "友達の通知"))
     for (c in EVENT_CHANNELS) {
       nm.createNotificationChannel(
