@@ -14,6 +14,8 @@ class BootReceiver : BroadcastReceiver() {
     Diag.init(context)
     val configured = Prefs(context).configured
     dev.threepino.diag.NativeLog.i("boot", "received action=${intent.action} configured=$configured")
+    // 更新・再起動の直後は、ユーザー補助がつながるまで、白黒を利用者の色に戻しておく（つながっていれば、いまの色に合わせる）
+    Agent.get(context).grayscale.sync()
     if (configured) {
       try {
         AgentService.start(context)

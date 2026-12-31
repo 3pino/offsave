@@ -1,6 +1,6 @@
 import { invokeNative } from '@3pino/app-kit-web/core/nativeInvoke';
 import { isAndroid as detectAndroid } from '@3pino/app-kit-web/core/platform';
-import type { AndroidSettingKind, InstalledApp, NativeStatus } from './types';
+import type { AndroidSettingKind, GrayscaleState, InstalledApp, NativeStatus } from './types';
 
 /** Android の強制サービス（Kotlin の enforcer プラグイン）。Android 以外では使えない。 */
 export const isAndroid = detectAndroid();
@@ -25,4 +25,8 @@ export const native = {
   installedApps: async () => (await call<{ apps: InstalledApp[] }>('installed_apps')).apps,
   /** アプリのアイコン（PNG の base64）。取れなければ空文字 */
   appIcon: async (pkg: string) => (await call<{ png: string }>('app_icon', { pkg })).png,
+  grayscale: () => call<GrayscaleState>('grayscale'),
+  setGrayscale: (on: boolean) => call<GrayscaleState>('set_grayscale', { on }),
+  setGrayscaleApp: (pkg: string, color: boolean) => call<GrayscaleState>('set_grayscale_app', { pkg, color }),
+  setGrayscaleBreak: (on: boolean) => call<GrayscaleState>('set_grayscale_break', { on }),
 };

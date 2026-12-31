@@ -48,6 +48,7 @@ class Agent private constructor(context: Context) {
   val tracker = Tracker(stateStore)
   val link = Link(this)
   val pause = Pause(this)
+  val grayscale = Grayscale(this)
   val watch = SettingsWatch(this)
   val appVersion = "0.1.0"
 
@@ -57,6 +58,9 @@ class Agent private constructor(context: Context) {
   @Volatile var guard: GuardService? = null
   private var overlay: Overlay? = null
   private var imePackages: Set<String>? = null
+
+  /** 制限の表示を出している。 */
+  val blocking: Boolean get() = overlay?.visible == true
 
   // ---- 時計 ----
   // サーバーの時刻を基準にし、デバイスを再起動しない限り経過時間（elapsedRealtime）で進める。
@@ -92,7 +96,10 @@ class Agent private constructor(context: Context) {
     override fun onReceive(context: Context, intent: Intent) {
       when (intent.action) {
         Intent.ACTION_SCREEN_OFF -> onScreenOff()
-        Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> refreshForeground()
+        Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
+          refreshForeground()
+          grayscale.sync()
+        }
         Intent.ACTION_SHUTDOWN -> {
           // 通知を送り終えるまで、シャットダウンを待たせる（全体で 10 秒まで）
           val pending = goAsync()
@@ -168,7 +175,10 @@ class Agent private constructor(context: Context) {
       overlay = Overlay(service, this)
       reevaluate()
     }
-    main.postDelayed({ readFrontAfterStart(service) }, FRONT_AFTER_START_MS)
+    main.postDelayed({
+      readFrontAfterStart(service)
+      if (guard === service) grayscale.readFront()
+    }, FRONT_AFTER_START_MS)
     link.heartbeatNow()
     syncKeepAlive()
   }
@@ -189,6 +199,8 @@ class Agent private constructor(context: Context) {
     main.post {
       overlay?.hideAll()
       overlay = null
+      // 前面が分からなくなるので、白黒を戻す（一時停止で外したときは、使用状況で追い続ける）
+      grayscale.sync()
     }
     // 監視が外れると前面のアプリは分からないので、区間を閉じる（一時停止中は、使用状況で追い続ける）
     if (pause.activePackage == null) tracker.onForeground(null, now())
@@ -219,6 +231,7 @@ class Agent private constructor(context: Context) {
   fun onForeground(pkg: String?) {
     // 決済アプリなどが前面に来たら、何より先に Accessibility を外す（アプリが確認するより前に）
     pause.onForeground(pkg)
+    grayscale.onFront(pkg)
     tracker.onForeground(pkg?.let { "android:$it" }, now())
     guard?.watchBrowser(pkg?.takeIf { Browsers.supported(it) })
     if (pkg != null) checkUnsupportedBrowser(pkg)
@@ -288,6 +301,7 @@ class Agent private constructor(context: Context) {
    * 起動したあとのハートビートがこの時刻を送る。
    */
   fun onShutdown(done: () -> Unit) {
+    grayscale.shutdown()
     val at = now()
     prefs.shutdownAt = at
     tracker.onForeground(null, at)
@@ -356,6 +370,8 @@ class Agent private constructor(context: Context) {
       }
     }
     d.nextWakeup?.let { main.postDelayed(wake, maxOf(500L, it - now + 50)) }
+    // 制限の表示の出し入れで、画面の色も変わる
+    grayscale.sync()
   }
 
   private val reportedLimits = HashSet<String>()

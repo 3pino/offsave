@@ -54,6 +54,7 @@ describe('buildDiagContext', () => {
         usageAccess: true,
         pauseApps: 1,
         packageName: 'dev.offsave.app',
+        grayscale: false,
         batteryUnrestricted: true,
         notifications: true,
         serviceRunning: true,

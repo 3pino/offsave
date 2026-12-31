@@ -182,6 +182,8 @@ export interface NativeStatus {
   /** 友達が決めた、Accessibility を拒むアプリの数 */
   pauseApps: number;
   packageName: string;
+  /** 白黒表示がオン */
+  grayscale: boolean;
   batteryUnrestricted: boolean;
   notifications: boolean;
   /** 常駐サービス（監視の停止の通知）が動作中 */
@@ -194,6 +196,14 @@ export interface NativeStatus {
   unlockUntil: Ms;
   foreground: string | null;
   ruleCount: number;
+}
+
+export interface GrayscaleState {
+  enabled: boolean;
+  /** 5 分間カラーの残り（していなければ 0） */
+  breakLeftMs: number;
+  /** カラーで表示するアプリのパッケージ名 */
+  colorApps: string[];
 }
 
 export interface InstalledApp {

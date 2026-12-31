@@ -19,6 +19,11 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- アンインストールの確認の画面（白黒表示では、この画面をカラーにする） -->
+        <intent>
+            <action android:name="android.intent.action.DELETE" />
+            <data android:scheme="package" />
+        </intent>
         <!-- 一時停止で一緒に Accessibility を外すアプリ（AlsoPaused） -->
         <package android:name="dev.widfull.app" />
         <!-- 対応していないブラウザを見つける -->
@@ -36,6 +41,23 @@
         <receiver
             android:name="dev.offsave.enforcer.PauseAlarm"
             android:exported="false" />
+
+        <!-- 白黒にしている間にプロセスが終了しても、色を戻すアラームを受ける -->
+        <receiver
+            android:name="dev.offsave.enforcer.GrayscaleAlarm"
+            android:exported="false" />
+
+        <!-- クイック設定の「白黒」（5 分間カラー） -->
+        <service
+            android:name="dev.offsave.enforcer.GrayscaleTile"
+            android:exported="true"
+            android:icon="@drawable/offsave_contrast"
+            android:label="@string/offsave_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <service
             android:name="dev.offsave.enforcer.AgentService"
