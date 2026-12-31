@@ -35,11 +35,14 @@ class GrayscaleTile : TileService() {
     }
   }
 
-  override fun onStartListening() {
-    // プロセスを止められて白黒が残っていれば、タイルが見えた時点で戻す
+  /** プロセスが停止されると、OS はタイルのために起動し直す。そのときに白黒が残っていれば戻す。 */
+  override fun onCreate() {
+    super.onCreate()
+    Diag.init(this)
     Agent.get(this).grayscale.sync()
-    refresh()
   }
+
+  override fun onStartListening() = refresh()
 
   override fun onStopListening() = main.removeCallbacks(tick)
 
