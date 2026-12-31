@@ -35,7 +35,7 @@ class GrayscaleTile : TileService() {
     }
   }
 
-  /** プロセスが停止されると、OS はタイルのために起動し直す。そのときに白黒が残っていれば戻す。 */
+  /** プロセスが停止された後、OS はタイルのために起動し直すことがある。そのときに白黒が残っていれば戻す。 */
   override fun onCreate() {
     super.onCreate()
     Diag.init(this)
