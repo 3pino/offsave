@@ -147,17 +147,12 @@
     };
   });
 
-  // 画面の高さ・拡大の止め・右クリックのメニュー・更新の確認・外部リンク・開発者ツール（Ctrl+Shift+I・F12）・
-  // 戻る操作（Alt+←・Android の戻るボタン。開いているダイアログ・サブ画面を 1 つずつ閉じ、そのあとホームへ）・確認の取り消し
+  // Viewport height, zoom guard, context menu, external links, developer tools (Ctrl+Shift+I, F12),
+  // back (Alt+Left and Android's back: closes open dialogs and sub screens one at a time, then goes home), and back
+  // cancelling a confirmation
   startAppShell({
     nav: ui,
     depthKey: 'offsaveDepth',
-    update: {
-      updater,
-      keyPrefix: 'offsave',
-      notify: (version) =>
-        ui.toast(`新しいバージョン v${version} があります`, 'info', { label: '設定を開く', run: () => ui.selectTab('settings') }),
-    },
     confirmLayer: { request: () => ui.shell.confirmReq, pushLayer: (close) => ui.pushLayer(close) },
   });
 
