@@ -59,7 +59,7 @@ object GrayscalePlan {
 
   /**
    * @param tracking 前面のアプリが分かる（ユーザー補助が接続しているか、一時停止で追っている）
-   * @param allColor すべてをカラーにする（5 分間カラーと、アンインストール・インストールの確認の直後）
+   * @param allColor すべてをカラーにする（5 分間カラーと、アンインストール・インストールの確認から戻った画面）
    * @param blocked 制限の表示を出している
    * @param front 前面のアプリ（画面を消したあとなど、分からなければ null）
    * @param installers アンインストール・インストールの確認の画面
@@ -75,6 +75,20 @@ object GrayscalePlan {
     val installers: Set<String>,
     val colorApps: Set<String>,
   )
+
+  /**
+   * アンインストール・インストールの確認から戻った画面（無ければ null）。その画面にいる間はカラーのままにする。
+   * Offsave の削除なら、その間にプロセスが終了するので、白黒に戻さない。別の画面へ移るか、画面が消えたら終わる。
+   *
+   * @param previous 直前の前面
+   * @param front 新しい前面（画面オフは null）
+   * @param held これまでの値
+   */
+  fun held(previous: String?, front: String?, held: String?, installers: Set<String>): String? = when {
+    front == null || front in installers -> null
+    previous in installers || front == held -> front
+    else -> null
+  }
 
   /** 機能がオンのときの色。 */
   fun target(s: State): Target = when {

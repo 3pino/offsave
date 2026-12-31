@@ -42,11 +42,6 @@
             android:name="dev.offsave.enforcer.PauseAlarm"
             android:exported="false" />
 
-        <!-- 白黒にしている間にプロセスが終了しても、色を戻すアラームを受ける -->
-        <receiver
-            android:name="dev.offsave.enforcer.GrayscaleAlarm"
-            android:exported="false" />
-
         <!-- クイック設定の「白黒」（5 分間カラー） -->
         <service
             android:name="dev.offsave.enforcer.GrayscaleTile"
