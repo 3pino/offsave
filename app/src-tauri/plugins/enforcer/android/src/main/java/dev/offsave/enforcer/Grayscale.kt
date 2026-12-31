@@ -193,7 +193,7 @@ class Grayscale(private val agent: Agent) {
     val power = context.getSystemService(PowerManager::class.java)
     val keyguard = context.getSystemService(KeyguardManager::class.java)
     return GrayscalePlan.State(
-      tracking = agent.guard != null || agent.pause.pausedFlag,
+      tracking = agent.guard != null || agent.pause.followingFront,
       shuttingDown = shuttingDown,
       allColor = breakLeftMs() > 0 || SystemClock.elapsedRealtime() < afterInstallerUntil,
       blocked = agent.blocking,

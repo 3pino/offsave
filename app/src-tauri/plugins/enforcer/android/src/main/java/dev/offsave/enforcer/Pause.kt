@@ -182,6 +182,9 @@ class Pause(private val agent: Agent) {
 
   val ready: Boolean get() = canWriteSecure && hasUsageAccess
 
+  /** 一時停止中で、前面を追えている（戻した直後の再接続の間も含む）。プロセスが作り直されて、まだ追っていなければ false。 */
+  val followingFront: Boolean get() = pausedFlag && (activePackage == null || watching)
+
   /** 一時停止中の決済アプリ（していなければ null）。再起動しても残る。 */
   val activePackage: String? get() = agent.prefs.pausePackage
 

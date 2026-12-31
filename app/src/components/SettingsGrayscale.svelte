@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { fixErrorText, shizuku } from '@3pino/app-kit-web/android';
+  import { shizuku, type ShizukuState } from '@3pino/app-kit-web/android';
   import Button from '@3pino/ui-kit-web/Button.svelte';
   import Loader from '@3pino/ui-kit-web/Loader.svelte';
   import Page from '@3pino/ui-kit-web/Page.svelte';
@@ -21,6 +21,14 @@
 
   /** クイック設定のタイルからも変わるので、開いている間は取り直す */
   const POLL_MS = 1000;
+  const SHIZUKU_STATES: Record<ShizukuState, string> = {
+    not_installed: 'Shizuku が未インストール',
+    not_running: 'Shizuku が停止中',
+    too_old: 'Shizuku の更新が必要',
+    no_permission: 'Shizuku の許可が必要',
+    denied: 'Shizuku の許可が必要',
+    ready: '権限を付けられませんでした',
+  };
 
   let current = $state.raw<GrayscaleState | null>(null);
   let on = $state(false);
@@ -67,9 +75,8 @@
     const guard = turningOn && !ns.accessibility && !ns.paused;
     if (ns.canWriteSecure && !guard) return true;
     const result = await shizuku.fix(['secure_settings', ...(guard ? ['accessibility:dev.offsave.enforcer.GuardService'] : [])]);
-    const missing = result.items.find((i) => !i.ok);
-    if (!missing) return true;
-    ui.toast(fixErrorText(missing.error) ?? '修正できませんでした', 'error');
+    if (result.items.every((i) => i.ok)) return true;
+    ui.toast(SHIZUKU_STATES[result.state], 'error');
     return false;
   }
 
