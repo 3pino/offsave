@@ -1,15 +1,11 @@
 package dev.offsave.enforcer
 
-import android.app.AlarmManager
 import android.app.KeyguardManager
-import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -57,15 +53,12 @@ private class SecureColorSettings(private val cr: ContentResolver) : ColorSettin
  * 白黒表示。前面のアプリに合わせて、OS の色補正を「白黒」にし、選んだアプリでは利用者の色に戻す。
  *
  * 白黒のまま残さないために、前面が分からなくなる所（ユーザー補助の切断・更新や再起動の直後・電源を切るとき・
- * クラッシュ）では、利用者の色に戻す。プロセスが終了して戻るものが無いときは、アラーム（[GrayscaleAlarm]）で戻す。
+ * クラッシュ）では、利用者の色に戻す。プロセスを止められて戻るものが無いときは、次に Offsave かタイルが開かれたときに戻る。
  * 書く値の決め方は [GrayscalePlan]。
  */
 class Grayscale(private val agent: Agent) {
   companion object {
     const val BREAK_MS = 5 * 60_000L
-
-    /** アンインストール・インストールの確認を閉じてから、白黒に戻すまでの時間。Offsave の削除なら、この間に終了する。 */
-    private const val AFTER_INSTALLER_MS = 5_000L
 
     /** 前面と見なさないもの（通知パネル・権限の確認・共有先の選択）。直前の色のままにする。 */
     private val IGNORED = setOf(
@@ -91,13 +84,14 @@ class Grayscale(private val agent: Agent) {
   private val colors = SecureColorSettings(context.contentResolver)
 
   private var front: String? = null
-  private var afterInstallerUntil = 0L
+  private var held: String? = null
   private var shuttingDown = false
-  private var alarmArmed = false
   private var failing = false
 
-  private val recheck = Runnable { sync() }
-  private val breakEnd = Runnable { sync() }
+  private val breakEnd = Runnable {
+    scheduleBreakEnd()
+    sync()
+  }
 
   private val installers: Set<String> by lazy {
     val uninstall = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", context.packageName, null))
@@ -154,11 +148,7 @@ class Grayscale(private val agent: Agent) {
   /** 前面のアプリが変わった。画面オフは null。 */
   fun onFront(pkg: String?) {
     if (pkg != null && (pkg in IGNORED || pkg in agent.imes())) return
-    if (pkg != null && pkg !in installers && front in installers) {
-      afterInstallerUntil = SystemClock.elapsedRealtime() + AFTER_INSTALLER_MS
-      main.removeCallbacks(recheck)
-      main.postDelayed(recheck, AFTER_INSTALLER_MS)
-    }
+    held = GrayscalePlan.held(front, pkg, held, installers)
     front = pkg
     sync()
   }
@@ -173,11 +163,6 @@ class Grayscale(private val agent: Agent) {
   fun readFront() {
     val pkg = agent.guard?.rootInActiveWindow?.packageName?.toString() ?: return
     if (agent.countsAsForeground(pkg)) onFront(pkg)
-  }
-
-  fun onAlarm() {
-    alarmArmed = false
-    sync()
   }
 
   /** 色を、いまの状態に合わせる。何度呼んでもよい。 */
@@ -195,7 +180,7 @@ class Grayscale(private val agent: Agent) {
     return GrayscalePlan.State(
       tracking = agent.guard != null || agent.pause.followingFront,
       shuttingDown = shuttingDown,
-      allColor = breakLeftMs() > 0 || SystemClock.elapsedRealtime() < afterInstallerUntil,
+      allColor = breakLeftMs() > 0 || held != null,
       blocked = agent.blocking,
       screenOn = power.isInteractive,
       locked = keyguard.isKeyguardLocked,
@@ -216,61 +201,13 @@ class Grayscale(private val agent: Agent) {
       return
     }
     failing = false
-    when (target) {
-      GrayscalePlan.Target.GRAY -> if (!alarmArmed) alarmArmed = GrayscaleAlarm.set(context)
-      GrayscalePlan.Target.KEEP -> Unit
-      else -> if (alarmArmed) {
-        GrayscaleAlarm.cancel(context)
-        alarmArmed = false
-      }
-    }
   }
 
   private fun scheduleBreakEnd() {
     main.removeCallbacks(breakEnd)
     val left = breakLeftMs()
-    if (left > 0) main.postDelayed(breakEnd, left + 50)
+    if (left > 0) main.postDelayed(breakEnd, left)
   }
 
   private fun bootCount(): Int = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
-}
-
-/**
- * 白黒にしている間のアラーム。タスクマネージャーでの停止などでプロセスが終了すると、ユーザー補助がつながり直さず、
- * 色を戻すものが無くなる。届いたときに前面が分からなければ、利用者の色に戻る。デバイスは起こさない。
- */
-class GrayscaleAlarm : BroadcastReceiver() {
-  companion object {
-    private const val AFTER_MS = 60_000L
-
-    fun set(context: Context): Boolean = try {
-      val am = context.getSystemService(AlarmManager::class.java)
-      val at = SystemClock.elapsedRealtime() + AFTER_MS
-      if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-        am.setExact(AlarmManager.ELAPSED_REALTIME, at, pending(context))
-      } else {
-        am.set(AlarmManager.ELAPSED_REALTIME, at, pending(context))
-      }
-      true
-    } catch (e: Exception) {
-      logDiagWarning("grayscale", "cannot set the alarm", e)
-      false
-    }
-
-    fun cancel(context: Context) {
-      context.getSystemService(AlarmManager::class.java).cancel(pending(context))
-    }
-
-    private fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(
-      context,
-      0,
-      Intent(context, GrayscaleAlarm::class.java),
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
-  }
-
-  override fun onReceive(context: Context, intent: Intent) {
-    Diag.init(context)
-    Agent.get(context).grayscale.onAlarm()
-  }
 }

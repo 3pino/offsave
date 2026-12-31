@@ -35,7 +35,11 @@ class GrayscaleTile : TileService() {
     }
   }
 
-  override fun onStartListening() = refresh()
+  override fun onStartListening() {
+    // プロセスを止められて白黒が残っていれば、タイルが見えた時点で戻す
+    Agent.get(this).grayscale.sync()
+    refresh()
+  }
 
   override fun onStopListening() = main.removeCallbacks(tick)
 

@@ -55,6 +55,18 @@ class GrayscalePlanTest {
   }
 
   @Test
+  fun staysColorOnTheScreenReturnedToFromTheInstaller() {
+    val installers = setOf("installer")
+    fun held(previous: String?, front: String?, held: String?) = GrayscalePlan.held(previous, front, held, installers)
+    assertNull(held("home", "installer", null))
+    assertEquals("home", held("installer", "home", null))
+    assertEquals("home", held("home", "home", "home"))
+    assertNull(held("home", "game", "home"))
+    assertNull(held("home", null, "home"))
+    assertNull(held(null, "home", null))
+  }
+
+  @Test
   fun graysAndRestores() {
     val s = Fake(off)
     GrayscalePlan.apply(s, Target.GRAY)
