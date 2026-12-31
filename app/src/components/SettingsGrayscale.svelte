@@ -61,14 +61,12 @@
     }
   }
 
-  /** 足りない権限を、「修正」と同じ方法で付ける */
-  async function permit(): Promise<boolean> {
+  /** 足りない権限を、「修正」と同じ方法で付ける。オフにするときも、色を戻すのに書き込みの権限が要る */
+  async function permit(turningOn: boolean): Promise<boolean> {
     const ns = await native.status();
-    if (ns.canWriteSecure && (ns.accessibility || ns.paused)) return true;
-    const result = await shizuku.fix([
-      'secure_settings',
-      ...(ns.paused ? [] : ['accessibility:dev.offsave.enforcer.GuardService']),
-    ]);
+    const guard = turningOn && !ns.accessibility && !ns.paused;
+    if (ns.canWriteSecure && !guard) return true;
+    const result = await shizuku.fix(['secure_settings', ...(guard ? ['accessibility:dev.offsave.enforcer.GuardService'] : [])]);
     const missing = result.items.find((i) => !i.ok);
     if (!missing) return true;
     ui.toast(fixErrorText(missing.error) ?? '修正できませんでした', 'error');
@@ -78,7 +76,8 @@
   async function switchOn(value: boolean) {
     busy = true;
     try {
-      if (!value || (await permit())) take(await native.setGrayscale(value));
+      const granted = await permit(value);
+      if (granted || !value) take(await native.setGrayscale(value));
       await protection.refresh();
     } catch (e) {
       ui.toast(errorText(e), 'error');
