@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import Button from '@3pino/ui-kit-web/Button.svelte';
   import { isConnectionError } from '../lib/api';
   import { errorText } from '../lib/errors';
@@ -47,11 +46,6 @@
       alive = false;
       clearInterval(t);
     };
-  });
-
-  onMount(() => {
-    // 以前はこのデバイスだけに持っていた非表示の一覧を、サーバーの一覧に和集合で引き取る
-    void hidden.migrateLegacy(api);
   });
 
   const ns = $derived(protection.ns);
