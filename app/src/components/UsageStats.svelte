@@ -27,7 +27,7 @@
   import { WEEK_LABELS } from '../lib/limits';
   import { session } from '../lib/session.svelte';
   import type { RuleUsage, UsageHistory, UsageTotals, UserStatus } from '../lib/types';
-  import { weekStartOf } from '../lib/usage';
+  import { bucketRuleSeconds, weekStartOf } from '../lib/usage';
   import { usagePrefs, type ChartMode } from '../lib/usagePrefs.svelte';
   import UsageChart, { type Bar } from './UsageChart.svelte';
 
@@ -99,10 +99,8 @@
   function dayTotals(b: Bucketish): UsageTotals {
     return b.date === today ? status : b;
   }
-  function dayRules(b: Bucketish): Record<string, number> {
-    const list = b.date === today ? status.rules.map((r) => ({ rule_id: r.rule.id, seconds: r.used_seconds })) : (b.rules ?? []);
-    return Object.fromEntries(list.map((r) => [r.rule_id, r.seconds]));
-  }
+  const dayRules = (b: Bucketish) => bucketRuleSeconds(b, false, status);
+  const hourRules = (b: Bucketish) => bucketRuleSeconds(b, true, status);
   const valueOf = (items: UsageItem[], rules: Record<string, number>, totals: UsageTotals) =>
     ruleId ? (rules[ruleId] ?? 0) : count(items, totals);
   const daySeconds = (b: Bucketish) => valueOf(dayItems(b), dayRules(b), dayTotals(b));
@@ -128,7 +126,7 @@
   const hourBars = $derived<Bar[]>(
     (hours?.buckets ?? []).map((b, i) => {
       const h = hourOf(b.start);
-      const v = valueOf(b.items, dayRules(b), b);
+      const v = valueOf(b.items, hourRules(b), b);
       return {
         label: i % 6 === 0 ? `${h}時` : '',
         value: v,
@@ -145,7 +143,7 @@
   const selected = $derived.by(() => {
     if (hourBucket) {
       const name = `${dateText(hourBucket.date)} ${hourOf(hourBucket.start)}時台`;
-      return { items: hourBucket.items, rules: dayRules(hourBucket), totals: hourBucket, name, title: `${name}の利用`, date: hourBucket.date, hour: pickedHour };
+      return { items: hourBucket.items, rules: hourRules(hourBucket), totals: hourBucket, name, title: `${name}の利用`, date: hourBucket.date, hour: pickedHour };
     }
     // 履歴がまだ来ていない今日は、状態の値で出す
     const b: Bucketish = dayBucket ?? { date, items: [] };

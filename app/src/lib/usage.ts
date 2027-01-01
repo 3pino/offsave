@@ -1,6 +1,6 @@
 import { addDays } from './format';
 import { ruleMatches, weekdayOfDate } from './limits';
-import type { Rule, UsageItem, UsageTotals } from './types';
+import type { Rule, RuleStatus, RuleUsage, UsageItem, UsageTotals } from './types';
 
 // 利用の表示まわりの、画面に依らない計算（週の区切り・合計・ルールごとのまとめ）。
 
@@ -37,6 +37,22 @@ export function homeSeconds(items: UsageItem[], totals: UsageTotals, isHidden: (
   const sum = sumSeconds(items, homePick(isHidden, showHidden));
   if (totals.total_seconds === sumSeconds(items, homePick(isHidden, true))) return sum;
   return (showHidden ? totals.total_seconds : totals.visible_total_seconds) ?? sum;
+}
+
+/**
+ * 区切り（1 日か 1 時間）の、ルールごとの利用秒数。今日の 1 日分は、履歴より新しい状態の値を使う。
+ * 状態には 1 日分しか無いので、1 時間の区切りは、区切りの値を使う。
+ */
+export function bucketRuleSeconds(
+  bucket: { date: string; rules?: RuleUsage[] },
+  hourly: boolean,
+  status: { date: string; rules: Pick<RuleStatus, 'rule' | 'used_seconds'>[] },
+): Record<string, number> {
+  const list =
+    !hourly && bucket.date === status.date
+      ? status.rules.map((r) => ({ rule_id: r.rule.id, seconds: r.used_seconds }))
+      : (bucket.rules ?? []);
+  return Object.fromEntries(list.map((r) => [r.rule_id, r.seconds]));
 }
 
 /** 利用の詳細を開く対象: アプリ・サイト 1 つ、またはルール 1 つ（カテゴリ全体） */
