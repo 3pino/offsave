@@ -115,6 +115,7 @@ pub fn run() {
             storage::update_settings,
             storage::read_local_state,
             storage::update_local_state,
+            storage::old_entries_removable,
         ])
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_diag::init(build_diag_config()))

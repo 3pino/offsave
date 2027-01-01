@@ -5,6 +5,7 @@ import {
 import { getItem, setItem } from '@3pino/app-kit-web/core/storage';
 import { Api, ApiError } from './api';
 import { connection } from './connection.svelte';
+import { removeOldEntry } from './oldEntries';
 import { pinohub } from './pinohub.svelte';
 import { tauriStorageBackend, type StorageBackend } from './storageBackend';
 
@@ -90,7 +91,7 @@ export async function unlinkDevice(deps: UnlinkDeps): Promise<void> {
 }
 
 export interface SessionDeps {
-  backend: Pick<StorageBackend, 'readSession' | 'writeSession' | 'clearSession'>;
+  backend: Pick<StorageBackend, 'readSession' | 'writeSession' | 'clearSession' | 'oldEntriesRemovable'>;
   legacy: LegacyValuePort;
 }
 
@@ -122,9 +123,9 @@ export class Session {
   }
 
   /**
-   * Loads the session from `secrets/session.json`, importing once from `localStorage` if needed.
-   * On any migration or read failure, keeps using the legacy `localStorage` session so updates
-   * never log the user out.
+   * Loads the session from `secrets/session.json`, importing once from `localStorage` if needed. A later load,
+   * which finds the file, removes the `localStorage` entry. On any migration or read failure, keeps using the
+   * legacy `localStorage` session so updates never log the user out.
    */
   async hydrate(): Promise<void> {
     let migrating = false;
@@ -150,6 +151,9 @@ export class Session {
         this.saved = null;
       }
       this.error = '';
+      if (result.status === 'kept-file') {
+        await removeOldEntry(this.deps.backend, this.deps.legacy, SESSION_LEGACY_KEY);
+      }
     } catch (e) {
       console.warn('[session] failed to hydrate session', e);
       this.saved = loadLegacy(this.deps.legacy);
