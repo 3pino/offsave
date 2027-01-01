@@ -13,6 +13,8 @@
 
 <script lang="ts">
   // 棒グラフ。棒（と、その下の文字）を押すと選べる。選んだ棒の数字は、親が上に出す
+  import { tooltip } from '@3pino/ui-kit-web/tooltip';
+
   let {
     bars,
     selected,
@@ -35,7 +37,7 @@
       class:future={b.future}
       aria-label={b.title}
       aria-pressed={selected === i}
-      title={b.title}
+      {@attach tooltip(b.title)}
       onclick={() => onselect(i)}
     >
       <span class="track"><span class="fill" style:height="{height(b)}%"></span></span>

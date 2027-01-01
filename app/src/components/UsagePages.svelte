@@ -1,5 +1,6 @@
 <script lang="ts">
   import Loader from '@3pino/ui-kit-web/Loader.svelte';
+  import { tooltip } from '@3pino/ui-kit-web/tooltip';
   import { duration } from '../lib/format';
   import { session } from '../lib/session.svelte';
   import type { PageUsage } from '../lib/types';
@@ -51,7 +52,7 @@
   {:else}
     {#each shown as p (p.title)}
       <div class="row visited">
-        <span class="grow visited-title" title={p.title}>{p.title}</span>
+        <span class="grow visited-title" {@attach tooltip(p.title, { truncatedOnly: true })}>{p.title}</span>
         <span class="muted">{duration(p.seconds)}</span>
       </div>
     {:else}
