@@ -14,6 +14,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * プロセスに 1 つの本体。前面のアプリの追跡（[Tracker]）、サーバーとの通信（[Link]）、
@@ -31,6 +32,9 @@ class Agent private constructor(context: Context) {
 
     /** The window list may not be ready as the Accessibility Service connects. */
     private const val FRONT_AFTER_START_MS = 1_000L
+
+    /** Android waits this long for a receiver of a foreground broadcast, then reports an ANR. */
+    private const val BROADCAST_LIMIT_MS = 10_000L
 
     /** 前面として数えないパッケージ（通知シェード・キーボードなど）。 */
     private val IGNORED = setOf("com.android.systemui", "android")
@@ -92,9 +96,13 @@ class Agent private constructor(context: Context) {
       when (intent.action) {
         Intent.ACTION_SCREEN_OFF -> {
           onScreenOff()
-          // 続けて他のデバイスを使ってもこの分が数えられるように、すぐ送る。送り終えるまでは、眠らせない
+          // 続けて他のデバイスを使ってもこの分が数えられるように、すぐ送る。pinohub に渡すまでは、眠らせない
           val pending = goAsync()
-          link.heartbeatNow { pending.finish() }
+          val finished = AtomicBoolean()
+          val finish = Runnable { if (finished.compareAndSet(false, true)) pending.finish() }
+          // pinohub の呼び出しには時間切れが無いので、Android の上限の半分で終える。残りは、メインスレッドが混んでいる場合の余裕
+          main.postDelayed(finish, BROADCAST_LIMIT_MS / 2)
+          link.heartbeatNow(finish::run)
         }
         Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
           refreshForeground()
@@ -371,8 +379,10 @@ class Agent private constructor(context: Context) {
     doEvaluate()
   }
 
-  fun onPolicy() {
-    tracker.policy?.serverTime?.let { server ->
+  /** [latest]: the policy answers the latest heartbeat. */
+  fun onPolicy(latest: Boolean) {
+    // 遅れて届いた方針の server_time は古く、合わせると時計が戻る。起動してから合わせていなければ、使う
+    tracker.policy?.serverTime?.takeIf { latest || anchorServer == 0L }?.let { server ->
       val skew = System.currentTimeMillis() - server
       anchorServer = server
       anchorElapsed = SystemClock.elapsedRealtime()

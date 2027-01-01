@@ -341,7 +341,7 @@ class Link(private val agent: Agent) {
       // 電源を切った時刻が届いた
       if (arrived && running && sentShutdownAt > 0 && agent.prefs.shutdownAt == sentShutdownAt) agent.prefs.shutdownAt = 0
       lastPolicyAt = System.currentTimeMillis()
-      agent.onPolicy()
+      agent.onPolicy(latest = arrived)
     } catch (e: Exception) {
       lastError = recordPolicyFailure(e)
     }
