@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyMatches, keysOverlap, ruleDisplayName } from './limits';
-import { buildRows, homePick, isLimited, ruleOfKey, sumSeconds, weekStartOf } from './usage';
+import { buildRows, homePick, homeSeconds, isLimited, ruleOfKey, sumSeconds, weekStartOf } from './usage';
 import type { Rule } from './types';
 
 const rule = (id: string, name: string, targets: [string, string][]): Rule => ({
@@ -55,6 +55,24 @@ describe('合計と一覧', () => {
   it('合計はアプリだけ（サイトは二重になる）。非表示は、見せる設定のときだけ足す', () => {
     expect(sumSeconds(items, homePick(hidden, false))).toBe(600 + 900);
     expect(sumSeconds(items, homePick(hidden, true))).toBe(600 + 300 + 900);
+  });
+
+  it('合計の項目が無いサーバーでは、足し算', () => {
+    expect(homeSeconds(items, {}, hidden, false)).toBe(600 + 900);
+    expect(homeSeconds(items, {}, hidden, true)).toBe(600 + 300 + 900);
+  });
+
+  it('別のアプリを同時に使った時間があれば、サーバーの合計', () => {
+    const totals = { total_seconds: 1500, visible_total_seconds: 1200 };
+    expect(homeSeconds(items, totals, hidden, true)).toBe(1500);
+    expect(homeSeconds(items, totals, hidden, false)).toBe(1200);
+  });
+
+  it('重なりが無ければ（1 台のとき）足し算。非表示の一覧の変更も、すぐ反映する', () => {
+    // サーバーが、非表示にする前の一覧で数えた合計
+    const totals = { total_seconds: 1800, visible_total_seconds: 1800 };
+    expect(homeSeconds(items, totals, hidden, true)).toBe(1800);
+    expect(homeSeconds(items, totals, hidden, false)).toBe(1500);
   });
 
   it('ルールごとに、中身をまとめる', () => {

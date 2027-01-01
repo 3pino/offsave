@@ -1,6 +1,6 @@
 import { addDays } from './format';
 import { ruleMatches, weekdayOfDate } from './limits';
-import type { Rule, UsageItem } from './types';
+import type { Rule, UsageItem, UsageTotals } from './types';
 
 // 利用の表示まわりの、画面に依らない計算（週の区切り・合計・ルールごとのまとめ）。
 
@@ -27,6 +27,16 @@ export function sumSeconds(items: UsageItem[], pick: (key: string) => boolean): 
  */
 export function homePick(isHidden: (key: string) => boolean, showHidden: boolean): (key: string) => boolean {
   return (key) => !isSite(key) && (showHidden || !isHidden(key));
+}
+
+/**
+ * ホームの合計（秒）。アプリごとの足し算だと、複数のデバイスで別のアプリを同時に使った時間を 2 回数えるので、
+ * サーバーの合計を使う。重なりが無ければ足し算。同じ値になり、非表示の一覧の変更が、履歴の再取得を待たずに反映される。
+ */
+export function homeSeconds(items: UsageItem[], totals: UsageTotals, isHidden: (key: string) => boolean, showHidden: boolean): number {
+  const sum = sumSeconds(items, homePick(isHidden, showHidden));
+  if (totals.total_seconds === sumSeconds(items, homePick(isHidden, true))) return sum;
+  return (showHidden ? totals.total_seconds : totals.visible_total_seconds) ?? sum;
 }
 
 /** 利用の詳細を開く対象: アプリ・サイト 1 つ、またはルール 1 つ（カテゴリ全体） */

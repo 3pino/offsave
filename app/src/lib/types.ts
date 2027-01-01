@@ -85,8 +85,15 @@ export interface RuleUsage {
   seconds: number;
 }
 
+/** サーバーが出す、サイト以外の利用の合計。別のアプリを同時に使った時間は 1 回（古いサーバーでは無い） */
+export interface UsageTotals {
+  total_seconds?: number;
+  /** 非表示のアプリを除いた分 */
+  visible_total_seconds?: number;
+}
+
 /** 利用の履歴の 1 つの区切り（1 日、または 1 時間） */
-export interface UsageBucket {
+export interface UsageBucket extends UsageTotals {
   start: Ms;
   end: Ms;
   /** この区切りが属する論理日 */
@@ -114,7 +121,7 @@ export interface KeyLabel {
   label: string;
 }
 
-export interface UserStatus {
+export interface UserStatus extends UsageTotals {
   user: User;
   settings: UserSettings;
   devices: DeviceInfo[];

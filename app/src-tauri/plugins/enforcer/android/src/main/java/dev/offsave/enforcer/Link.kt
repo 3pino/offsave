@@ -128,7 +128,14 @@ class Link(private val agent: Agent) {
     }
   }
 
-  fun heartbeatNow() = post { if (running) step() }
+  /** [done] は、送り出したあと（送れないときも）に呼ぶ。 */
+  fun heartbeatNow(done: () -> Unit = {}) = post {
+    try {
+      if (running) step()
+    } finally {
+      done()
+    }
+  }
 
   /** 一時解除をすぐ通知する。送れなければ、次のハートビートで送る。 */
   fun unlockNow() = heartbeatNow()
@@ -143,9 +150,12 @@ class Link(private val agent: Agent) {
     if (running) step()
   }
 
-  /** 友達に通知するイベント。送れなければ、次のハートビートで送る。 */
-  fun report(kind: String, message: String) {
-    val msg = JSONObject().put("type", "report").put("kind", kind).put("message", message)
+  /**
+   * 友達に通知するイベント。送れなければ、次のハートビートで送る。
+   * サーバーは、[key] が同じ報告を、デバイスが違っても 1 回だけ通知する。
+   */
+  fun report(kind: String, message: String, key: String? = null) {
+    val msg = JSONObject().put("type", "report").put("kind", kind).put("message", message).putOpt("key", key)
     post {
       val token = agent.prefs.token
       val sent = !token.isNullOrEmpty() && accepts(addressOf(PinohubLink.server(agent.context))) &&

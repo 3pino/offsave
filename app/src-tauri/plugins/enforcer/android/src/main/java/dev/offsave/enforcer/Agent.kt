@@ -90,10 +90,17 @@ class Agent private constructor(context: Context) {
   private val screenReceiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       when (intent.action) {
-        Intent.ACTION_SCREEN_OFF -> onScreenOff()
+        Intent.ACTION_SCREEN_OFF -> {
+          onScreenOff()
+          // 続けて他のデバイスを使ってもこの分が数えられるように、すぐ送る。送り終えるまでは、眠らせない
+          val pending = goAsync()
+          link.heartbeatNow { pending.finish() }
+        }
         Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
           refreshForeground()
           grayscale.sync()
+          // 他のデバイスで使った分を、次の定期の送信を待たずに取りに行く
+          link.heartbeatNow()
         }
         Intent.ACTION_SHUTDOWN -> {
           // 通知を送り終えるまで、シャットダウンを待たせる（全体で 10 秒まで）
@@ -323,7 +330,7 @@ class Agent private constructor(context: Context) {
         subject.startsWith("android:") -> appLabel(subject.removePrefix("android:"))
         else -> subject
       }
-      link.report("limit_reached", "「$name」の制限に達しました（$what）")
+      link.report("limit_reached", "「$name」の制限に達しました（$what）", key = graceKey)
     }
 
     val ruleName = when (val v = d.verdict) {
