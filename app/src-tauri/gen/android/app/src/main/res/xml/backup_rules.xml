@@ -6,4 +6,6 @@
     <exclude domain="file" path="3pino-works/offsave/secrets" />
     <exclude domain="sharedpref" path="offsave.xml" />
     <exclude domain="root" path="app_webview" />
+    <!-- What this device measured and has not sent yet. Another device would send it as its own -->
+    <exclude domain="sharedpref" path="offsave_state.xml" />
 </full-backup-content>

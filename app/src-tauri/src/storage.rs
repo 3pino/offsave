@@ -549,12 +549,15 @@ mod tests {
         // The native part keeps the token in its preferences too
         let prefs = include_str!("../plugins/enforcer/android/src/main/java/dev/offsave/enforcer/Prefs.kt");
         assert!(prefs.contains(r#"getSharedPreferences("offsave", Context.MODE_PRIVATE)"#));
+        assert!(prefs.contains(r#"getSharedPreferences("offsave_state", Context.MODE_PRIVATE)"#));
 
         let until_11 = include_str!("../gen/android/app/src/main/res/xml/backup_rules.xml");
         let since_12 = include_str!("../gen/android/app/src/main/res/xml/data_extraction_rules.xml");
         for (domain, path) in [
             ("file", secrets.join("/")),
             ("sharedpref", "offsave.xml".to_string()),
+            // Usage and unlocks not sent yet, which another device would send as its own
+            ("sharedpref", "offsave_state.xml".to_string()),
             // Older versions kept the session in the WebView's storage, and it stays there
             ("root", "app_webview".to_string()),
         ] {

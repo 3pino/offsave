@@ -1,6 +1,7 @@
 package dev.offsave.enforcer
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,11 +13,12 @@ class TrackerTest {
     others: String = "[]",
     unlockUntil: Long = 0,
     serverTime: Long = t0,
+    lastUnlockEnd: Long = 0,
   ) = """
     {"server_time": $serverTime, "clock": {"utc_offset_min": 540, "day_boundary_min": 240},
      "rules": [{"id": "r", "name": "ゲーム", "targets": [{"label": "g", "keys": ["android:g"]}],
                 "limits": [{"type": "daily_total", "seconds": $seconds}], "enabled": true}],
-     "overrides": [], "unlock_until": $unlockUntil, "last_unlock_end": 0, "unlock_minutes": 15,
+     "overrides": [], "unlock_until": $unlockUntil, "last_unlock_end": $lastUnlockEnd, "unlock_minutes": 15,
      "others": $others}
   """.trimIndent()
 
@@ -54,6 +56,29 @@ class TrackerTest {
     // 猶予は、本人が押すまで始まらない
     tr.startPendingGraces(t0 + 40_000)
     assertTrue(tr.decide(t0 + 110_000).verdict is Verdict.Block)
+  }
+
+  @Test
+  fun devicesNameTheSameReachedLimitAlike() {
+    // サーバーは、同じキーの「制限に達しました」を 1 回だけ通知する
+    val key = { d: Decision -> d.newGraces.single().first }
+    val a = Tracker(MemoryStore())
+    a.applyPolicy(policyJson(seconds = 120))
+    a.onForeground("android:g", t0)
+    val first = key(a.decide(t0 + 130_000))
+
+    val used = """[{"key": "android:g", "start": $t0, "end": ${t0 + 130_000}}]"""
+    val b = Tracker(MemoryStore())
+    b.applyPolicy(policyJson(seconds = 120, others = used))
+    b.onForeground("android:g", t0 + 140_000)
+    assertEquals(first, key(b.decide(t0 + 140_000)))
+
+    // A で一時解除して、終わったあと。A は自分の記録、B はサーバーの方針から知る
+    val until = a.startUnlock("調べもの", t0 + 150_000)
+    b.applyPolicy(policyJson(seconds = 120, others = used, lastUnlockEnd = until))
+    val again = key(a.decide(until + 1_000))
+    assertNotEquals(first, again)
+    assertEquals(again, key(b.decide(until + 1_000)))
   }
 
   @Test

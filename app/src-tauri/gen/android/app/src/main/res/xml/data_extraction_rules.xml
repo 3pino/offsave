@@ -5,10 +5,12 @@
         <exclude domain="file" path="3pino-works/offsave/secrets" />
         <exclude domain="sharedpref" path="offsave.xml" />
         <exclude domain="root" path="app_webview" />
+        <exclude domain="sharedpref" path="offsave_state.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="3pino-works/offsave/secrets" />
         <exclude domain="sharedpref" path="offsave.xml" />
         <exclude domain="root" path="app_webview" />
+        <exclude domain="sharedpref" path="offsave_state.xml" />
     </device-transfer>
 </data-extraction-rules>
