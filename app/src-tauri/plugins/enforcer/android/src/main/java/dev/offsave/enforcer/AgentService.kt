@@ -24,7 +24,7 @@ class AgentService : Service() {
 
     val running: Boolean get() = gate.running
 
-    /** 開始する（起動・更新の直後）。要らなければ、前景になった直後に停止する。 */
+    /** 開始する。要らなければ、前景になった直後に停止する。 */
     fun start(context: Context) {
       ContextCompat.startForegroundService(context, Intent(context, AgentService::class.java))
     }

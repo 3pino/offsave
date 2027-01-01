@@ -190,7 +190,7 @@ class Tracker(private val store: StateStore) {
     pending.add(s)
   }
 
-  /** 続いている区間をここで区切って、未送信の一覧に入れる（ハートビートのたびに呼ぶ）。 */
+  /** 続いている区間をここで区切って、未送信の一覧に入れる。 */
   @Synchronized
   fun cut(now: Long) {
     open?.let { o ->

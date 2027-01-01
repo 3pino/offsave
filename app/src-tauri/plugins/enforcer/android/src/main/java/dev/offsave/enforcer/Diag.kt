@@ -24,7 +24,6 @@ internal fun logDiagError(scope: String, message: String, error: Throwable) {
   NativeLog.e(scope, "$message: ${exceptionType(error)}")
 }
 
-/** Safe to invoke from the Tauri plugin and from background services and receivers. */
 object Diag {
   private const val APP_ID = "offsave"
 

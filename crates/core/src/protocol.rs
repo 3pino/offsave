@@ -1,4 +1,4 @@
-//! サーバーとクライアントの間の型。REST の応答と、デバイスとのメッセージ（pinohub を経由する。前の版のアプリは WebSocket の `/api/ws/device`）。
+//! サーバーとクライアントの間の型。REST の応答と、デバイスとのメッセージ。
 //! JSON は snake_case。
 
 use serde::{Deserialize, Serialize};
@@ -118,14 +118,14 @@ pub struct UsageItem {
     pub seconds: u32,
 }
 
-/// 識別子の表示名（例: `android:com.example.game` → 「ゲーム」）。デバイスが送る。
+/// 識別子の表示名（例: `android:com.example.game` → 「ゲーム」）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeyLabel {
     pub key: String,
     pub label: String,
 }
 
-/// アプリのアイコン（PNG を base64 にしたもの）。デバイスが送る。
+/// アプリのアイコン（PNG を base64 にしたもの）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeyIcon {
     pub key: String,
@@ -196,7 +196,7 @@ pub enum EventKind {
     UnsupportedBrowser,
     /// デバイスの時計がサーバーと大きくずれている。
     ClockSkew,
-    /// 監視の一時停止に関すること。今のアプリは、一時停止・再開は送らず、監視を戻せなかったときのみ送る。
+    /// 監視の一時停止に関すること。
     ProtectionPaused,
 }
 
@@ -248,9 +248,9 @@ pub enum DeviceMsg {
         #[serde(default)]
         labels: Vec<KeyLabel>,
     },
-    /// ブラウザで見ていたページ（サイトごとの、ページの題名と見ていた区間）。友達の画面の「見たページ」に出す。
+    /// ブラウザで見ていたページ（サイトごとの、ページの題名と見ていた区間）。
     Pages { pages: Vec<PageSegment> },
-    /// アプリのアイコン（友達の画面で、アプリ名の横に出す）。新しいアプリを使ったときだけ送る。
+    /// アプリのアイコン。新しいアプリを使ったときだけ送る。
     Icons { icons: Vec<KeyIcon> },
     /// 本人の一時解除。`reason` が友達への通知の本文になる。
     Unlock {

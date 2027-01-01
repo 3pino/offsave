@@ -199,7 +199,7 @@ class Pause(private val agent: Agent) {
     starter.begin(pkg)
   }
 
-  /** Accessibility を外す。常駐サービスが前景になったあとで [starter] から呼ばれる。 */
+  /** Accessibility を外す。常駐サービスが前景になってから呼ぶ（[PauseBegin]）。 */
   private fun remove(pkg: String): Boolean {
     val prefs = agent.prefs
     // 戻すものを先に残す（外した直後にプロセスが終了しても戻せるように）

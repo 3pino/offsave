@@ -121,7 +121,6 @@ class Link(private val agent: Agent) {
     }, SHUTDOWN_ABORTED_MS)
     try {
       val token = agent.prefs.token
-      // 前の版のサーバーは reason を読み飛ばして、「停止」にする
       val msg = JSONObject().put("type", "bye").put("reason", "shutdown")
       if (!token.isNullOrEmpty() && send(token, msg, state.next()) == null) SystemClock.sleep(SHUTDOWN_LINGER_MS)
     } finally {
@@ -219,7 +218,7 @@ class Link(private val agent: Agent) {
     sentShutdownAt = agent.prefs.shutdownAt
     put(
       JSONObject().put("type", "heartbeat")
-        // 電源が切れていた期間をサーバーが知るため（前の版のサーバーは読み飛ばす）
+        // 電源が切れていた期間をサーバーが知るため
         .put("uptime_ms", SystemClock.elapsedRealtime())
         .apply { if (sentShutdownAt > 0) put("off_at", sentShutdownAt) }
         .put(
@@ -238,7 +237,7 @@ class Link(private val agent: Agent) {
   /** 利用区間を、サーバーが 1 件で受ける数と、pinohub が受ける大きさに分けて送る。 */
   private fun usage(segments: List<Segment>, put: (JSONObject) -> Boolean) {
     if (segments.isEmpty()) return
-    // 初めて送るアプリの表示名を添える（友達の画面でパッケージ名の代わりに出す）
+    // 初めて送るアプリの表示名を添える
     val fresh = segments.map { it.key }.distinct().filter { it.startsWith("android:") && sentLabels.add(it) }
     val labels = fresh.map { JSONObject().put("key", it).put("label", agent.appLabel(it.removePrefix("android:"))) }
     val chars = { o: JSONObject -> o.toString().length }

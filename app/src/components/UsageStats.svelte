@@ -1,11 +1,11 @@
 <script lang="ts" module>
   import type { UsageItem } from '../lib/types';
 
-  /** 選んでいる日（または時間）の利用。`children` で、一覧を出すのに使う */
+  /** 選んでいる日（または時間）の利用。`children` に渡す */
   export interface Selection {
     /** 選んだ日・時間の、全部の利用（`pick` で絞る前） */
     items: UsageItem[];
-    /** ルールごとの利用秒数（中身の区間の和集合。ルールの行の合計に使う） */
+    /** ルールごとの利用秒数（中身の区間の和集合） */
     rules: Record<string, number>;
     /** 一覧の見出し（「今日の利用（2026-11-28）」など） */
     title: string;
@@ -32,9 +32,9 @@
   import UsageChart, { type Bar } from './UsageChart.svelte';
 
   // 利用時間のまとめ: 1 日ごと（週）・1 時間ごと（1 日）の棒グラフと、選んだ日・時間の合計。
-  // 棒を押すと、その日・時間に絞る（初めは今日）。`children` に、絞った利用を渡す（一覧用）。
+  // 棒を押すと、その日・時間に絞る（初めは今日）。`children` に、絞った利用を渡す。
   // `pick` が true の識別子だけを数える。
-  // `ruleId` を渡すと（ルールの詳細）、識別子ごとの足し算ではなく、ルールの利用秒数（和集合）を使う
+  // `ruleId` を渡すと、識別子ごとの足し算ではなく、ルールの利用秒数（和集合）を使う
   let {
     userId,
     status,

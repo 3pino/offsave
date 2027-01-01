@@ -7,7 +7,7 @@ import android.util.Base64
 import java.io.ByteArrayOutputStream
 
 /**
- * アプリのアイコンを、小さな PNG（base64）にする。友達の画面で、アプリ名の横に出すのに使う。
+ * アプリのアイコンを、小さな PNG（base64）にする。
  * サーバーが受け取る上限（16KB）に収まるまで、64 → 48 → 32 px と小さくする。
  */
 object Icons {

@@ -17,8 +17,8 @@ import android.view.inputmethod.InputMethodManager
 
 /**
  * プロセスに 1 つの本体。前面のアプリの追跡（[Tracker]）、サーバーとの通信（[Link]）、
- * 制限の表示（[Overlay]）をつなぐ。Accessibility Service とフォアグラウンドサービスは、どちらもここを使う。
- * 開始したあとは、連携の解除まで、どちらのサービスが停止してもプロセスがある限り動き続ける。
+ * 制限の表示（[Overlay]）をつなぐ。
+ * 開始したあとは、連携の解除まで、Accessibility Service とフォアグラウンドサービスのどちらが停止しても、プロセスがある限り動き続ける。
  */
 class Agent private constructor(context: Context) {
   companion object {
@@ -36,8 +36,7 @@ class Agent private constructor(context: Context) {
     private val IGNORED = setOf("com.android.systemui", "android")
 
     /**
-     * URL を読めないブラウザを使ったときに、友達へ通知するか。表（`Browsers`）に載っているかだけで決める方式をやめて、一旦とめている。
-     * 再開するときは true にする（止めた理由は development/design/overview.md の「一旦とめた」の項目）。サーバー・画面はそのまま残してある。
+     * URL を読めないブラウザを使ったときに、友達へ通知するか。`Browsers` の表にあるかだけで決めると、更新で URL バーの ID が変わったブラウザを見落とすので、false にしている。
      */
     const val REPORT_UNSUPPORTED_BROWSERS = false
   }
@@ -266,7 +265,6 @@ class Agent private constructor(context: Context) {
 
   /**
    * URL を読めないブラウザは、サイトの制限が効かないので、友達に通知する（同じブラウザは 1 時間に 1 回）。
-   * いまは [REPORT_UNSUPPORTED_BROWSERS] が false なので、通知しない（許可リストに頼る方式をやめたため。復活するときは true にする）。
    */
   private fun checkUnsupportedBrowser(pkg: String) {
     if (!REPORT_UNSUPPORTED_BROWSERS) return
