@@ -4,6 +4,7 @@ import {
 } from '@3pino/app-kit-web/core/configFile';
 import { getItem, setItem } from '@3pino/app-kit-web/core/storage';
 import { isConnectionError } from './api';
+import { removeOldEntry } from './oldEntries';
 import { session } from './session.svelte';
 import { tauriStorageBackend, type StorageBackend } from './storageBackend';
 import type { OffsaveEvent } from './types';
@@ -22,7 +23,7 @@ function parseTimestamp(raw: string): number | undefined {
 }
 
 export interface EventsDeps {
-  backend: Pick<StorageBackend, 'readLocalState' | 'updateLocalState'>;
+  backend: Pick<StorageBackend, 'readLocalState' | 'updateLocalState' | 'oldEntriesRemovable'>;
   legacy: LegacyValuePort;
 }
 
@@ -70,6 +71,9 @@ export class Events {
       });
       if (result.status === 'imported' || result.status === 'kept-file') {
         this.seenAt = result.value;
+      }
+      if (result.status === 'kept-file') {
+        await removeOldEntry(this.deps.backend, this.deps.legacy, SEEN_LEGACY_KEY);
       }
     } catch {
       try {
