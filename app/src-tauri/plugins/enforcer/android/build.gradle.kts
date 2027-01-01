@@ -40,11 +40,9 @@ val versions = Properties().apply { file("../../gradle-versions.properties").inp
 dependencies {
     implementation("androidx.core:core-ktx:${versions.getProperty("androidx.core")}")
     implementation(project(":tauri-android"))
-    // pinohub が渡すメッセージの受け口（tauri-kit。プラグインの組み込みは tauri.settings.gradle）
+    // プラグインの組み込みは tauri.settings.gradle
     implementation(project(":tauri-plugin-pinohub"))
-    // Shizuku で、Android の設定を付ける（tauri-kit。画面の「直す」）
     implementation(project(":tauri-plugin-shizuku"))
-    // Diagnostic logs and native crash/section hooks (tauri-kit)
     implementation(project(":tauri-plugin-diag"))
     testImplementation("junit:junit:${versions.getProperty("junit")}")
     // JVM の試験では Android の org.json が使えないので、同じ API の実装を入れる

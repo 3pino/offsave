@@ -61,11 +61,10 @@
 
   function setHidden(k: string, hide: boolean) {
     void hidden.change(api, hide ? [k] : [], hide ? [] : [k]);
-    // 表示だけの設定なので、この画面にのみ反映する（友達には通知しない）
+    // 表示だけの設定なので、確認は出さない
     ui.toast(hide ? `「${names.label(k)}」を非表示にしました` : `「${names.label(k)}」を再表示しました`);
   }
 
-  // ルールの追加・編集
   let editing = $state.raw<{ rule: Rule | null; preset: Target[] } | null>(null);
   $effect(() => {
     if (!editing) return;
@@ -130,7 +129,6 @@
 
     <UsageStats {userId} {status} {pick} ruleId={target.kind === 'rule' ? target.id : undefined}>
       {#snippet children(sel)}
-        <!-- ルール全体のときは、選んだ日・時間の中身を並べる -->
         {#if target.kind === 'rule'}
           {@const members = sel.items.filter((u) => pick(u.key)).sort((a, b) => b.seconds - a.seconds)}
           <section class="block">

@@ -19,7 +19,7 @@ class GuardService : AccessibilityService() {
   private val main = Handler(Looper.getMainLooper())
   private var watchedBrowser: String? = null
 
-  /** ブラウザが前面にある間だけ、数秒おきに URL バーのホスト名を読む（イベントの買い込みを避けて電池を節約）。 */
+  /** 受けるイベントは窓の切り替えのみ（中身の変化まで受けると電池を使う）なので、ブラウザが前面にある間は、数秒おきに URL バーを読む。 */
   private val pollBrowser = object : Runnable {
     override fun run() {
       val pkg = watchedBrowser ?: return
@@ -70,7 +70,7 @@ class GuardService : AccessibilityService() {
     Browsers.urlBarIds(pkg).firstNotNullOfOrNull { root.findAccessibilityNodeInfosByViewId(it).firstOrNull() }?.let { return it }
     val bar = Browsers.composeBar(pkg) ?: return null
     val container = root.findAccessibilityNodeInfosByViewId(bar.containerId).firstOrNull() ?: return null
-    // Compose のノードは ID では見つからない。ツールバーの中だけを、数を限ってたどる（ページの中身には入らない）
+    // ツールバーの中だけを、数を限ってたどる（ページの中身には入らない）
     var budget = COMPOSE_SEARCH_NODES
     fun walk(n: AccessibilityNodeInfo): AccessibilityNodeInfo? {
       if (budget-- <= 0) return null
@@ -114,8 +114,6 @@ class GuardService : AccessibilityService() {
     Agent.get(this).detachGuard(this)
     super.onDestroy()
   }
-
-  // ---- 設定画面の監視 ----
 
   private fun checkAppInfo(agent: Agent) {
     if (!agent.prefs.guardSettings) return

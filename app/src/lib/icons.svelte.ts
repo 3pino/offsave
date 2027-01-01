@@ -67,7 +67,6 @@ class Icons {
     this.schedule();
   }
 
-  /** 空き時間に、1 つだけ取る。終わったらまた空き時間を待つ */
   private schedule() {
     if (this.running || this.queue.length === 0) return;
     this.running = true;

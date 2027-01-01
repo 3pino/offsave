@@ -54,7 +54,6 @@
     await refresh();
   }
 
-  // 候補（offsave を使っている人）を、名前やログイン名で絞り込む
   const q = $derived(query.trim().toLowerCase());
   const matches = $derived(
     (q ? people.filter((p) => (p.display_name + ' ' + p.login_name).toLowerCase().includes(q)) : people).slice(0, 20),

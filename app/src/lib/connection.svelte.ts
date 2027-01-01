@@ -41,7 +41,6 @@ export class Connection {
 
   constructor(private deps: ConnectionDeps) {}
 
-  /** サーバーとのやり取りの結果（[Api] が呼ぶ） */
   observe = (error: ApiError | null): void => {
     // 呼び出し元が $effect の中でも、ここで読む状態には依存させない
     untrack(() => {

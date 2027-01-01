@@ -39,7 +39,6 @@ export function causeOf({ server, error, online, android }: CauseInput): Cause {
     if (blocked) return { view: blocked, sure: !blocked.busy };
   }
 
-  // サーバーが返事をしている
   if (error.status > 0) {
     const { status, reason } = error;
     if (reason === 'tailscale_unavailable' || reason === 'no_identify') {
@@ -92,7 +91,7 @@ export function causeOf({ server, error, online, android }: CauseInput): Cause {
   };
 }
 
-/** 通知などの 1 文: 何が起きたか。2 行目は、誰が直すか */
+/** 通知などの 1 文: 何が起きたか（`detail` があれば、誰が直すかを続ける） */
 export function causeText(view: ConnectionView): string {
   return view.detail ? `${view.title}。${view.detail}` : view.title;
 }

@@ -16,7 +16,6 @@ declare module '@3pino/app-kit-web/pinohub' {
   }
 }
 
-/** Pinohub が持つサーバーのアドレスから、Offsave のサーバーのアドレスを作る */
 export function offsaveAddress(server: string): string {
   return `${server.replace(/\/+$/, '')}/offsave`;
 }
@@ -42,7 +41,6 @@ export class Pinohub {
     };
   }
 
-  /** いま読み直す（サーバーに接続できないとき） */
   refresh(): void {
     void this.watch?.refresh();
   }

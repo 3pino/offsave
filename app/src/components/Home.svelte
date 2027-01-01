@@ -18,7 +18,6 @@
 
   const api = $derived(session.api!);
 
-  // 統計を見る人: 自分、または承認済みの友達（見出しの名前を押して切り替える）
   const viewId = $derived(viewing.id);
   const mine = $derived(viewing.mine);
 

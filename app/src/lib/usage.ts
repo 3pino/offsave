@@ -15,7 +15,6 @@ export function weekStartOf(date: string, weekStart: number): string {
   return addDays(date, -back);
 }
 
-/** 合計（秒）。`pick` が true の識別子だけ数える */
 export function sumSeconds(items: UsageItem[], pick: (key: string) => boolean): number {
   let sum = 0;
   for (const u of items) if (pick(u.key)) sum += u.seconds;
@@ -33,14 +32,12 @@ export function homePick(isHidden: (key: string) => boolean, showHidden: boolean
 /** 利用の詳細を開く対象: アプリ・サイト 1 つ、またはルール 1 つ（カテゴリ全体） */
 export type UsageTarget = { kind: 'key'; key: string } | { kind: 'rule'; id: string };
 
-/** 一覧に出す行。アプリ・サイト 1 つか、ルール（まとまり）1 つ */
 export type UsageRow =
   | { kind: 'key'; key: string; seconds: number; /** 有効なルールの対象（目立たせる） */ limited: boolean }
   | { kind: 'rule'; rule: Rule; seconds: number; children: UsageItem[]; limited: boolean };
 
 const bySeconds = (a: { seconds: number }, b: { seconds: number }) => b.seconds - a.seconds;
 
-/** 有効なルールの対象になっているか（一覧で目立たせる） */
 export const isLimited = (rules: Rule[], key: string) => rules.some((r) => r.enabled && ruleMatches(r, key));
 
 /**
@@ -75,7 +72,6 @@ export function buildRows(items: UsageItem[], rules: Rule[], byRule: boolean, ru
   return rows.sort(bySeconds);
 }
 
-/** 識別子が入っているルール（無ければ null） */
 export function ruleOfKey(rules: Rule[], key: string): Rule | null {
   return rules.find((r) => ruleMatches(r, key)) ?? null;
 }

@@ -28,7 +28,6 @@ object OffsavePush {
   /** The messages of the server's `up.rs` for a device it does not know. */
   private val UNREGISTERED = listOf("デバイスが登録されていません", "別のユーザーのもの", "Offsave のユーザーではありません")
 
-  /** pinohub のサーバーの offsave のアドレス。 */
   fun address(pinohubServer: String): String = pinohubServer.trimEnd('/') + "/offsave"
 
   fun sameAddress(saved: String?, address: String): Boolean =

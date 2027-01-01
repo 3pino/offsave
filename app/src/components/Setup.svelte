@@ -30,7 +30,7 @@
       const me = await api.me();
       let deviceId = '';
       let token = '';
-      // 名前は Pinohub が持つ tailnet の名前（サーバーの上限は 60 文字）。答えなければ、前の名前
+      // 名前は Pinohub が持つ tailnet の名前。答えなければ、前の名前
       const told = pinohub.server?.deviceName || session.saved?.deviceName || (isAndroid ? 'Android' : 'このパソコン');
       const deviceName = registeredName(told);
       // 制限を強制できるのは Android だけ（デスクトップ版は、友達の状況を見るダッシュボードとして使う）

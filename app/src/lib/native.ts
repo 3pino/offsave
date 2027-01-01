@@ -2,11 +2,11 @@ import { invokeNative } from '@3pino/app-kit-web/core/nativeInvoke';
 import { isAndroid as detectAndroid } from '@3pino/app-kit-web/core/platform';
 import type { AndroidSettingKind, GrayscaleState, InstalledApp, NativeStatus } from './types';
 
-/** Android の強制サービス（Kotlin の enforcer プラグイン）。Android 以外では使えない。 */
 export const isAndroid = detectAndroid();
 
 const call = <T>(cmd: string, args?: Record<string, unknown>) => invokeNative<T>('enforcer', cmd, args);
 
+/** Android の強制サービス（Kotlin の enforcer プラグイン）。Android 以外では使えない。 */
 export const native = {
   status: () => call<NativeStatus>('status'),
   configure: (a: {

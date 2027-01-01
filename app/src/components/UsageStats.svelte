@@ -1,11 +1,11 @@
 <script lang="ts" module>
   import type { UsageItem } from '../lib/types';
 
-  /** 選んでいる日（または時間）の利用。`children` で、一覧を出すのに使う */
+  /** 選んでいる日（または時間）の利用。`children` に渡す */
   export interface Selection {
     /** 選んだ日・時間の、全部の利用（`pick` で絞る前） */
     items: UsageItem[];
-    /** ルールごとの利用秒数（中身の区間の和集合。ルールの行の合計に使う） */
+    /** ルールごとの利用秒数（中身の区間の和集合） */
     rules: Record<string, number>;
     /** 一覧の見出し（「今日の利用（2026-11-28）」など） */
     title: string;
@@ -32,9 +32,9 @@
   import UsageChart, { type Bar } from './UsageChart.svelte';
 
   // 利用時間のまとめ: 1 日ごと（週）・1 時間ごと（1 日）の棒グラフと、選んだ日・時間の合計。
-  // 棒を押すと、その日・時間に絞る（初めは今日）。`children` に、絞った利用を渡す（一覧用）。
-  // `pick` が true の識別子だけを数える（ホームは「アプリだけ・非表示を除く」、詳細は「その項目だけ」）。
-  // `ruleId` を渡すと（ルールの詳細）、識別子ごとの足し算ではなく、ルールの利用秒数（和集合）を使う
+  // 棒を押すと、その日・時間に絞る（初めは今日）。`children` に、絞った利用を渡す。
+  // `pick` が true の識別子だけを数える。
+  // `ruleId` を渡すと、識別子ごとの足し算ではなく、ルールの利用秒数（和集合）を使う
   let {
     userId,
     status,
@@ -59,7 +59,6 @@
   let hours = $state.raw<UsageHistory | null>(null);
   /** 見ている日（1 日ごとの棒を押すと変わる。1 時間ごとのグラフは、この日のもの） */
   let pickedDate = $state<string | null>(null);
-  /** 1 時間ごとのグラフで、押した棒 */
   let pickedHour = $state<number | null>(null);
 
   const date = $derived(pickedDate ?? today);
@@ -97,12 +96,10 @@
   function dayItems(b: Bucketish): UsageItem[] {
     return b.date === today ? status.usage_today : b.items;
   }
-  /** ルールごとの利用秒数。今日は状態の値 */
   function dayRules(b: Bucketish): Record<string, number> {
     const list = b.date === today ? status.rules.map((r) => ({ rule_id: r.rule.id, seconds: r.used_seconds })) : (b.rules ?? []);
     return Object.fromEntries(list.map((r) => [r.rule_id, r.seconds]));
   }
-  /** 棒・合計に出す秒数。ルールの詳細はルールの和集合、それ以外は pick で数える */
   const valueOf = (items: UsageItem[], rules: Record<string, number>) => (ruleId ? (rules[ruleId] ?? 0) : sumSeconds(items, pick));
   const daySeconds = (b: Bucketish) => valueOf(dayItems(b), dayRules(b));
   const weekSeconds = $derived((week?.buckets ?? []).reduce((s, b) => s + daySeconds(b), 0));
@@ -141,7 +138,6 @@
   const dayBucket = $derived(week?.buckets[dayIndex] ?? null);
   const hourBucket = $derived(mode === 'hour' && pickedHour !== null ? (hours?.buckets[pickedHour] ?? null) : null);
 
-  // 選んでいる日・時間の利用と、その呼び方
   const selected = $derived.by(() => {
     if (hourBucket) {
       const name = `${dateText(hourBucket.date)} ${hourOf(hourBucket.start)}時台`;

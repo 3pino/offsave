@@ -38,8 +38,6 @@ data class EngineInput(
   val currentKey: String?,
 )
 
-// ---- 時刻 ----
-
 class LocalTime(val day: Long, val weekday: Int, val minute: Int)
 
 class Day(val date: String, val weekday: Int, val start: Long, val end: Long)
@@ -75,8 +73,6 @@ fun formatDate(days: Long): String {
   return "%04d-%02d-%02d".format(year, m, d)
 }
 
-// ---- 区間 ----
-
 /** `[lo, hi)` に切って重ね、和集合の長さ。 */
 fun unionLen(ranges: List<Pair<Long, Long>>, lo: Long, hi: Long): Long {
   val clipped = ranges
@@ -103,8 +99,6 @@ fun unionLen(ranges: List<Pair<Long, Long>>, lo: Long, hi: Long): Long {
 
 fun usedMs(rule: Rule, segments: List<Segment>, dayStart: Long, dayEnd: Long): Long =
   unionLen(segments.filter { rule.matches(it.key) }.map { it.start to it.end }, dayStart, dayEnd)
-
-// ---- 判定 ----
 
 private fun overridden(rule: Rule, overrides: List<Override>, date: String) =
   overrides.any { it.date == date && (it.ruleId == null || it.ruleId == rule.id) }

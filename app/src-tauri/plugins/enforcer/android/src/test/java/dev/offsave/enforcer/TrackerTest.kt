@@ -133,7 +133,7 @@ class TrackerTest {
     assertEquals(Verdict.Allow, tr.decide(t0 + 20_000).verdict)
     val d = tr.decide(t0 + 40_000)
     assertTrue(d.verdict is Verdict.Grace)
-    // 猺予の対象はサイト（友達への通知で「どのサイトか」を伝える）
+    // 猶予の対象はサイト（友達への通知で「どのサイトか」を伝える）
     assertEquals(listOf("domain:example.com"), tr.graceSubjects.values.toList())
     // サイトを離れれば、区間が記録され、判定は Allow に戻る
     tr.onDomain(null, t0 + 50_000)

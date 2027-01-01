@@ -42,7 +42,6 @@ class SettingsWatch(private val agent: Agent) {
 
   private val context get() = agent.context
 
-  /** いまの状態（on が true）。 */
   fun current(): Map<String, Boolean> {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -56,7 +55,6 @@ class SettingsWatch(private val agent: Agent) {
     )
   }
 
-  /** 状態を調べ、off にされたものがあれば友達に通知する。 */
   @Synchronized
   fun check() {
     if (!agent.prefs.configured) return

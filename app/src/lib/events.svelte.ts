@@ -34,7 +34,6 @@ function defaultDeps(): EventsDeps {
 export class Events {
   items = $state<OffsaveEvent[]>([]);
   error = $state('');
-  /** Timestamp of the last time the Alert screen was opened */
   private seenAt = $state(0);
   private timer: ReturnType<typeof setInterval> | null = null;
   private deps: EventsDeps;

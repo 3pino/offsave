@@ -63,7 +63,6 @@ fun keyMatches(target: String, key: String): Boolean {
   return false
 }
 
-/** JSON の読み書き。 */
 object Wire {
   private fun JSONObject.optStringOrNull(name: String): String? =
     if (isNull(name)) null else getString(name)

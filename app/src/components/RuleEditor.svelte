@@ -66,7 +66,6 @@
 
   const has = (key: string) => targets.some((t) => t.keys.includes(key));
 
-  /** 他のルールにすでに入っているなら、そのルールの名前 */
   function blockedBy(key: string): string | null {
     const other = otherRules.find((r) => r.targets.some((t) => t.keys.some((k) => keysOverlap(k, key))));
     return other ? ruleDisplayName(other) : null;

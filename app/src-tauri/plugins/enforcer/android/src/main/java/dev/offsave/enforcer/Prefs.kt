@@ -38,7 +38,7 @@ class Prefs(context: Context) {
     get() = sp.getLong("setup_until", 0)
     set(v) = sp.edit().putLong("setup_until", v).apply()
 
-  /** 見張っている Android の設定の、前回の状態（JSON）。`SettingsWatch` が使う。 */
+  /** 見張っている Android の設定の、前回の状態（JSON）。 */
   var watchedState: String?
     get() = sp.getString("watched_state", null)
     set(v) = sp.edit().putString("watched_state", v).apply()
@@ -80,7 +80,6 @@ class Prefs(context: Context) {
   }
 }
 
-/** [Tracker] の状態の保存先。 */
 class PrefsStore(context: Context) : StateStore {
   private val sp = context.applicationContext.getSharedPreferences("offsave_state", Context.MODE_PRIVATE)
   override fun load(): String? = sp.getString("state", null)

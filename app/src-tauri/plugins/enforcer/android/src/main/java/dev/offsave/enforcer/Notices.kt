@@ -61,7 +61,6 @@ object Notices {
   private const val GRACE_ID = 2
   private const val GROUP_EVENTS = "events"
 
-  /** イベントの種類に対応するチャンネルの ID。 */
   fun channelOf(kind: String): String = EVENT_CHANNELS.firstOrNull { kind in it.kinds }?.id ?: CHANNEL_OTHER
 
   fun ensureChannels(context: Context) {

@@ -26,7 +26,6 @@ export function daysLabel(bits: number): string {
   return WEEK_LABELS.filter((_, i) => b & (1 << i)).join('');
 }
 
-/** 制限の 1 行の説明 */
 export function limitText(l: Limit): string {
   if (l.type === 'daily_total') {
     const days = l.days === ALL_DAYS ? '' : `${daysLabel(l.days)}は `;
@@ -41,7 +40,6 @@ export function keyMatches(target: string, key: string): boolean {
   return target.startsWith('domain:') && key.startsWith('domain:') && key.endsWith(`.${target.slice('domain:'.length)}`);
 }
 
-/** ルールの対象に、この識別子が当たるか */
 export function ruleMatches(rule: Pick<Rule, 'targets'>, key: string): boolean {
   return rule.targets.some((t) => t.keys.some((k) => keyMatches(k, key)));
 }
@@ -71,7 +69,6 @@ export function todayTotal(limits: Limit[], weekday: number): number | null {
   return min;
 }
 
-/** 新しい制限の初期値 */
 export function newLimit(type: Limit['type']): Limit {
   return type === 'daily_total'
     ? { type: 'daily_total', days: ALL_DAYS, seconds: 3600 }

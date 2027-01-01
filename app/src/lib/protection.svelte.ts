@@ -17,7 +17,6 @@ class Protection {
     if (document.visibilityState === 'visible') void this.refresh();
   };
 
-  /** 足りないものがあるか（ホームの警告・設定の点に使う） */
   get incomplete(): boolean {
     const n = this.ns;
     if (!n) return false;
