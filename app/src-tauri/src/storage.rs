@@ -4,6 +4,7 @@
 //! - `<app>/local/state.json`: device-local runtime state (`eventsSeenAt`)
 //! - `<app>/local/window-state.json`: desktop window state (managed via `tauri-kit::with_window_state_at`)
 
+use std::ffi::OsString;
 use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::Mutex;
@@ -476,6 +477,18 @@ pub fn update_settings<R: Runtime>(
     Ok(settings_result(&path))
 }
 
+/// Whether the screen may remove the `localStorage` entries which the versions before the data folder wrote
+#[tauri::command]
+pub fn old_entries_removable() -> bool {
+    removable(|name| std::env::var_os(name))
+}
+
+/// Not while a variable replaces the data folder: such a run may have copied the real entries into a test folder,
+/// and its next start finds the files there
+fn removable(env: impl Fn(&str) -> Option<OsString>) -> bool {
+    env(app_paths::HOME_ENV).is_none()
+}
+
 #[tauri::command]
 pub fn read_local_state<R: Runtime>(
     app: AppHandle<R>,
@@ -501,6 +514,12 @@ mod tests {
     use super::*;
     use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering};
+
+    #[test]
+    fn the_old_entries_stay_while_a_variable_replaces_the_data_folder() {
+        assert!(removable(|_| None));
+        assert!(!removable(|name| (name == "THREEPINO_WORKS_HOME").then(|| "/tmp/works".into())));
+    }
 
     struct TestDir(PathBuf);
 
@@ -549,12 +568,15 @@ mod tests {
         // The native part keeps the token in its preferences too
         let prefs = include_str!("../plugins/enforcer/android/src/main/java/dev/offsave/enforcer/Prefs.kt");
         assert!(prefs.contains(r#"getSharedPreferences("offsave", Context.MODE_PRIVATE)"#));
+        assert!(prefs.contains(r#"getSharedPreferences("offsave_state", Context.MODE_PRIVATE)"#));
 
         let until_11 = include_str!("../gen/android/app/src/main/res/xml/backup_rules.xml");
         let since_12 = include_str!("../gen/android/app/src/main/res/xml/data_extraction_rules.xml");
         for (domain, path) in [
             ("file", secrets.join("/")),
             ("sharedpref", "offsave.xml".to_string()),
+            // Usage and unlocks not sent yet, which another device would send as its own
+            ("sharedpref", "offsave_state.xml".to_string()),
             // Older versions kept the session in the WebView's storage, and it stays there
             ("root", "app_webview".to_string()),
         ] {

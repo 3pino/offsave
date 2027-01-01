@@ -9,6 +9,7 @@ import {
 import { getItem, setItem } from '@3pino/app-kit-web/core/storage';
 import { errorText } from './errors';
 import { isAndroid } from './native';
+import { removeOldEntry } from './oldEntries';
 import {
   tauriStorageBackend,
   type ChartMode,
@@ -67,7 +68,7 @@ function normalizeSettings(file: SettingsFile): Stored {
 }
 
 export interface UsagePrefsDeps {
-  backend: Pick<StorageBackend, 'readSettings' | 'updateSettings'>;
+  backend: Pick<StorageBackend, 'readSettings' | 'updateSettings' | 'oldEntriesRemovable'>;
   legacy: LegacyValuePort;
   isAndroid: boolean;
   events?: ConfigEventSource;
@@ -169,6 +170,9 @@ export class UsagePrefs {
         this.v = normalizeSettings(result.value);
       }
       this.error = '';
+      if (result.status === 'kept-file') {
+        await removeOldEntry(this.deps.backend, this.deps.legacy, USAGE_PREFS_LEGACY_KEY);
+      }
     } catch (e) {
       // Never overwrite a corrupt or unreadable settings.jsonc; surface the error and keep defaults.
       this.error = errorText(e);

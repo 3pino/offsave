@@ -30,6 +30,7 @@ export interface StorageBackend {
   updateSettings(patch: SettingsPatch): Promise<SettingsReadResult>;
   readLocalState(): Promise<Record<string, unknown> | null>;
   updateLocalState(patch: Record<string, unknown>): Promise<Record<string, unknown>>;
+  oldEntriesRemovable(): Promise<boolean>;
 }
 
 export const tauriStorageBackend: StorageBackend = {
@@ -40,4 +41,5 @@ export const tauriStorageBackend: StorageBackend = {
   updateSettings: (patch) => invoke<SettingsReadResult>('update_settings', { patch }),
   readLocalState: () => invoke<Record<string, unknown> | null>('read_local_state'),
   updateLocalState: (patch) => invoke<Record<string, unknown>>('update_local_state', { patch }),
+  oldEntriesRemovable: () => invoke<boolean>('old_entries_removable'),
 };

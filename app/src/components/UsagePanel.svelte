@@ -10,7 +10,7 @@
   import { names } from '../lib/names.svelte';
   import type { UserStatus } from '../lib/types';
   import type { UsageItem } from '../lib/types';
-  import { buildRows, homePick, SHORT_SECONDS, type UsageTarget } from '../lib/usage';
+  import { buildRows, homeSeconds, SHORT_SECONDS, type UsageTarget } from '../lib/usage';
   import { usagePrefs } from '../lib/usagePrefs.svelte';
   import KeyIcon from './KeyIcon.svelte';
   import UsageStats from './UsageStats.svelte';
@@ -35,7 +35,6 @@
   let showAll = $state(false);
   let expanded = $state.raw<Set<string>>(new Set());
 
-  const pick = $derived(homePick(hidden.has, usagePrefs.showHidden));
   const rules = $derived(status.rules.map((r) => r.rule));
   const rowsOf = (all: UsageItem[], ruleSeconds: Record<string, number>) =>
     buildRows(
@@ -69,7 +68,7 @@
   </SettingRow>
 </section>
 
-<UsageStats {userId} {status} {pick}>
+<UsageStats {userId} {status} count={(items, totals) => homeSeconds(items, totals, hidden.has, usagePrefs.showHidden)}>
   {#snippet children(sel)}
 {@const rows = rowsOf(sel.items, sel.rules)}
 {@const main = rows.filter((r) => r.seconds > SHORT_SECONDS)}

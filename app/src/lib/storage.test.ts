@@ -72,7 +72,8 @@ const SAMPLE_SAVED: Saved = {
 
 function makeSessionBackend(initial: Saved | null = null) {
   let file: Saved | null = initial;
-  const backend: Pick<StorageBackend, 'readSession' | 'writeSession' | 'clearSession'> = {
+  const backend: Pick<StorageBackend, 'readSession' | 'writeSession' | 'clearSession' | 'oldEntriesRemovable'> = {
+    oldEntriesRemovable: vi.fn(async () => true),
     readSession: vi.fn(async () => file),
     writeSession: vi.fn(async (s: Saved) => {
       file = s;
@@ -87,7 +88,8 @@ function makeSessionBackend(initial: Saved | null = null) {
 function makeSettingsBackend(initial: SettingsFile | null = null, path = '/home/u/.3pino-works/offsave/settings.jsonc') {
   let file: SettingsFile | null = initial;
   let readError: string | null = null;
-  const backend: Pick<StorageBackend, 'readSettings' | 'updateSettings'> = {
+  const backend: Pick<StorageBackend, 'readSettings' | 'updateSettings' | 'oldEntriesRemovable'> = {
+    oldEntriesRemovable: vi.fn(async () => true),
     readSettings: vi.fn(async (): Promise<SettingsReadResult> => ({
       path,
       value: readError ? null : file,
@@ -119,7 +121,8 @@ function makeSettingsBackend(initial: SettingsFile | null = null, path = '/home/
 
 function makeLocalStateBackend(initial: Record<string, unknown> | null = null) {
   let state: Record<string, unknown> | null = initial;
-  const backend: Pick<StorageBackend, 'readLocalState' | 'updateLocalState'> = {
+  const backend: Pick<StorageBackend, 'readLocalState' | 'updateLocalState' | 'oldEntriesRemovable'> = {
+    oldEntriesRemovable: vi.fn(async () => true),
     readLocalState: vi.fn(async () => (state ? { ...state } : null)),
     updateLocalState: vi.fn(async (patch: Record<string, unknown>) => {
       state = { ...(state ?? {}), ...patch };
@@ -143,7 +146,7 @@ describe('Session storage migration', () => {
     expect(backend.writeSession).not.toHaveBeenCalled();
   });
 
-  it('migrates legacy session once, keeps legacy backup, and reads from file on second launch', async () => {
+  it('migrates legacy session once, and on a later launch reads the file and removes the old entry', async () => {
     const legacy = memoryLegacy({ [SESSION_LEGACY_KEY]: JSON.stringify(SAMPLE_SAVED) });
     const { backend, getFile, setFile } = makeSessionBackend(null);
 
@@ -162,6 +165,31 @@ describe('Session storage migration', () => {
     await second.hydrate();
     expect(second.saved).toEqual(updated);
     expect(backend.writeSession).toHaveBeenCalledTimes(1);
+    expect(legacy.get(SESSION_LEGACY_KEY)).toBeNull();
+    expect(legacy.get(SESSION_MARKER_KEY)).toBe('1');
+  });
+
+  it('keeps the old entries while a variable replaces the data folder', async () => {
+    const legacy = memoryLegacy({
+      [SESSION_LEGACY_KEY]: JSON.stringify(SAMPLE_SAVED),
+      [USAGE_PREFS_LEGACY_KEY]: JSON.stringify({ showHidden: true }),
+      [SEEN_LEGACY_KEY]: '1700000000000',
+    });
+    // The files are there, as after an earlier run which copied the entries into a test folder
+    const session = makeSessionBackend(SAMPLE_SAVED).backend;
+    const settings = makeSettingsBackend({ schemaVersion: 1, showHidden: false, byRule: true, chart: 'day' }).backend;
+    const local = makeLocalStateBackend({ eventsSeenAt: 1 }).backend;
+    for (const backend of [session, settings, local]) {
+      vi.mocked(backend.oldEntriesRemovable).mockResolvedValue(false);
+    }
+
+    await new Session({ backend: session, legacy }).hydrate();
+    await new UsagePrefs({ backend: settings, legacy, isAndroid: true, onError: vi.fn() }).hydrate();
+    await new Events({ backend: local, legacy }).hydrate();
+
+    expect(legacy.get(SESSION_LEGACY_KEY)).not.toBeNull();
+    expect(legacy.get(USAGE_PREFS_LEGACY_KEY)).not.toBeNull();
+    expect(legacy.get(SEEN_LEGACY_KEY)).not.toBeNull();
   });
 
   it('keeps the user logged in via legacy fallback when migration write fails', async () => {
@@ -189,6 +217,7 @@ describe('Session storage migration', () => {
     expect(s.saved).toEqual(SAMPLE_SAVED);
     expect(s.error).toBe('接続情報を読み込めませんでした');
     expect(backend.writeSession).not.toHaveBeenCalled();
+    expect(legacy.get(SESSION_LEGACY_KEY)).not.toBeNull();
   });
 
   it('clears localStorage, secret file, and stays logged out on next launch', async () => {
@@ -333,6 +362,7 @@ describe('UsagePrefs settings.jsonc storage and watch', () => {
     expect(second.byRule).toBe(true);
     expect(second.chart).toBe('day');
     expect(store.backend.updateSettings).toHaveBeenCalledTimes(1);
+    expect(legacy.get(USAGE_PREFS_LEGACY_KEY)).toBeNull();
     second.stop();
   });
 
@@ -414,7 +444,7 @@ describe('UsagePrefs settings.jsonc storage and watch', () => {
 });
 
 describe('local/state.json migration', () => {
-  it('migrates eventsSeenAt once and keeps legacy value', async () => {
+  it('migrates eventsSeenAt once, and removes the old entry on a later launch', async () => {
     const legacy = memoryLegacy({ [SEEN_LEGACY_KEY]: '1700000000000' });
     const { backend, getState } = makeLocalStateBackend(null);
     const ev = new Events({ backend, legacy });
@@ -423,5 +453,8 @@ describe('local/state.json migration', () => {
     expect(getState()).toEqual({ eventsSeenAt: 1700000000000 });
     expect(legacy.get(SEEN_MARKER_KEY)).toBe('1');
     expect(legacy.get(SEEN_LEGACY_KEY)).toBe('1700000000000');
+
+    await new Events({ backend, legacy }).hydrate();
+    expect(legacy.get(SEEN_LEGACY_KEY)).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyMatches, keysOverlap, ruleDisplayName } from './limits';
-import { buildRows, homePick, isLimited, ruleOfKey, sumSeconds, weekStartOf } from './usage';
+import { bucketRuleSeconds, buildRows, homePick, homeSeconds, isLimited, ruleOfKey, sumSeconds, weekStartOf } from './usage';
 import type { Rule } from './types';
 
 const rule = (id: string, name: string, targets: [string, string][]): Rule => ({
@@ -42,6 +42,28 @@ describe('週', () => {
   });
 });
 
+describe('区切りのルールの秒数', () => {
+  const status = { date: '2026-11-25', rules: [{ rule: rule('r1', '', [['ゲーム', 'android:game']]), used_seconds: 5400 }] };
+  const bucket = (date: string, seconds: number) => ({ date, rules: [{ rule_id: 'r1', seconds }] });
+
+  it('今日の 1 日分は、状態の値', () => {
+    expect(bucketRuleSeconds(bucket('2026-11-25', 5390), false, status)).toEqual({ r1: 5400 });
+    // 履歴がまだ来ていないとき
+    expect(bucketRuleSeconds({ date: '2026-11-25' }, false, status)).toEqual({ r1: 5400 });
+  });
+
+  it('1 時間の区切りは、今日でも、その時間の値', () => {
+    expect(bucketRuleSeconds(bucket('2026-11-25', 600), true, status)).toEqual({ r1: 600 });
+    // 使っていない時間には、ルールの項目が無い
+    expect(bucketRuleSeconds({ date: '2026-11-25', rules: [] }, true, status)).toEqual({});
+  });
+
+  it('前の日は、区切りの値', () => {
+    expect(bucketRuleSeconds(bucket('2026-11-24', 1200), false, status)).toEqual({ r1: 1200 });
+    expect(bucketRuleSeconds(bucket('2026-11-24', 300), true, status)).toEqual({ r1: 300 });
+  });
+});
+
 describe('合計と一覧', () => {
   const items = [
     { key: 'android:game', seconds: 600 },
@@ -55,6 +77,24 @@ describe('合計と一覧', () => {
   it('合計はアプリだけ（サイトは二重になる）。非表示は、見せる設定のときだけ足す', () => {
     expect(sumSeconds(items, homePick(hidden, false))).toBe(600 + 900);
     expect(sumSeconds(items, homePick(hidden, true))).toBe(600 + 300 + 900);
+  });
+
+  it('合計の項目が無いサーバーでは、足し算', () => {
+    expect(homeSeconds(items, {}, hidden, false)).toBe(600 + 900);
+    expect(homeSeconds(items, {}, hidden, true)).toBe(600 + 300 + 900);
+  });
+
+  it('別のアプリを同時に使った時間があれば、サーバーの合計', () => {
+    const totals = { total_seconds: 1500, visible_total_seconds: 1200 };
+    expect(homeSeconds(items, totals, hidden, true)).toBe(1500);
+    expect(homeSeconds(items, totals, hidden, false)).toBe(1200);
+  });
+
+  it('重なりが無ければ（1 台のとき）足し算。非表示の一覧の変更も、すぐ反映する', () => {
+    // サーバーが、非表示にする前の一覧で数えた合計
+    const totals = { total_seconds: 1800, visible_total_seconds: 1800 };
+    expect(homeSeconds(items, totals, hidden, true)).toBe(1800);
+    expect(homeSeconds(items, totals, hidden, false)).toBe(1500);
   });
 
   it('ルールごとに、中身をまとめる', () => {

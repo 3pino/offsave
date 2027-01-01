@@ -179,9 +179,12 @@ object Notices {
     val who = event.getJSONObject("user").getString("display_name")
     val kind = event.getString("kind")
     val body = event.getString("message")
+    // デバイスの無いイベント（友達の追加など）は null。`optString` は null を文字列の "null" にする
+    val device = if (event.isNull("device_name")) null else event.getString("device_name")
     val n = NotificationCompat.Builder(context, channelOf(kind))
       .setSmallIcon(context.applicationInfo.icon)
       .setContentTitle("$who: ${label(kind)}")
+      .setSubText(device)
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setAutoCancel(true)

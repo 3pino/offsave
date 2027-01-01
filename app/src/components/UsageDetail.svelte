@@ -127,7 +127,7 @@
       {/if}
     </div>
 
-    <UsageStats {userId} {status} {pick} ruleId={target.kind === 'rule' ? target.id : undefined}>
+    <UsageStats {userId} {status} count={(items) => sumSeconds(items, pick)} ruleId={target.kind === 'rule' ? target.id : undefined}>
       {#snippet children(sel)}
         {#if target.kind === 'rule'}
           {@const members = sel.items.filter((u) => pick(u.key)).sort((a, b) => b.seconds - a.seconds)}
