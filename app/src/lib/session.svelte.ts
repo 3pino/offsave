@@ -151,7 +151,6 @@ export class Session {
       }
       this.error = '';
     } catch (e) {
-      // Fall back to legacy localStorage so a migration or read failure never logs the user out.
       console.warn('[session] failed to hydrate session', e);
       this.saved = loadLegacy(this.deps.legacy);
       this.error = migrating ? '接続情報を移行できませんでした' : '接続情報を読み込めませんでした';

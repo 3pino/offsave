@@ -10,7 +10,7 @@
   import type { Friend } from '../lib/types';
   import { viewing } from '../lib/viewing.svelte';
 
-  // 見出しの「{名前} さん ▼」。押すと、見る人（自分・承認済みの友達）を切り替えるメニューが出る。ホームとルールで使う
+  // 見出しの「{名前} さん ▼」。押すと、見る人（自分・承認済みの友達）を切り替えるメニューが出る
   const saved = $derived(session.saved!);
   const api = $derived(session.api!);
 

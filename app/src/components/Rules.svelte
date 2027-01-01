@@ -33,7 +33,6 @@
   // 編集中のルール。候補（対象に選べるアプリ・サイト）は、開いたときに 1 回だけ作る
   let editing = $state.raw<{ rule: Rule | null; candidates: { key: string; label: string }[] } | null>(null);
 
-  /** 対象に選べるもの: 自分ならこのデバイスのアプリ、それに加えて、その人が使ったことのあるもの */
   const candidates = () => names.candidates(status, mine);
 
   function openEditor(rule: Rule | null) {

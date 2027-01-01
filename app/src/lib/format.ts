@@ -26,7 +26,6 @@ export function dateTime(ms: Ms): string {
   return d.toDateString() === today.toDateString() ? hm : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
 }
 
-/** 「3分前」など */
 export function ago(ms: Ms, now = Date.now()): string {
   const s = Math.max(0, Math.floor((now - ms) / 1000));
   if (s < 60) return `${s}秒前`;
@@ -54,7 +53,6 @@ export const EVENT_LABEL: Record<EventKind, string> = {
   protection_paused: '監視を一時停止・再開しました',
 };
 
-/** 警告として強調するイベント */
 export const ALERT_KINDS: EventKind[] = [
   'temp_unlock',
   'protection_disabled',

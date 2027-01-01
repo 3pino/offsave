@@ -111,7 +111,6 @@ class Grayscale(private val agent: Agent) {
 
   val enabled: Boolean get() = prefs.getBoolean("enabled", false)
 
-  /** カラーで表示するアプリのパッケージ名。 */
   val colorApps: Set<String> get() = prefs.getStringSet("color_apps", null).orEmpty().toSet()
 
   /** 5 分間カラーの残り（していなければ 0）。再起動すると終わる。 */

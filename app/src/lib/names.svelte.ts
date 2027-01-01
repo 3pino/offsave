@@ -23,7 +23,6 @@ class Names {
     }
   }
 
-  /** サーバーから受け取った表示名を覚える。 */
   learn(labels: KeyLabel[]) {
     untrack(() => {
       let next: Record<string, string> | null = null;
@@ -34,7 +33,6 @@ class Names {
     });
   }
 
-  /** このデバイスにインストールされているアプリか */
   isLocalApp(key: string): boolean {
     return this.local.has(key);
   }

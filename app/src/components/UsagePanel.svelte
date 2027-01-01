@@ -31,9 +31,8 @@
 
   const unlocked = $derived(status.unlock_until > Date.now());
 
-  // 「続きを表示」: 3 分以下の利用（非表示のアプリの表示とは別）
+  // 「続きを表示」は、非表示のアプリの表示とは別
   let showAll = $state(false);
-  /** 開いているルールの行（中身を出している） */
   let expanded = $state.raw<Set<string>>(new Set());
 
   const pick = $derived(homePick(hidden.has, usagePrefs.showHidden));
@@ -174,7 +173,6 @@
   .child-row {
     padding-left: calc(var(--space-3) + 28px + var(--space-4));
   }
-  /* 有効なルールの対象は、太字で目立たせる */
   .limited .usage-name {
     font-weight: var(--fw-bold);
   }

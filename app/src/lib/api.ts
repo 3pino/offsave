@@ -102,18 +102,17 @@ export class Api {
       platform,
       pinohub_device: pinohubDevice || undefined,
     });
-  /** このデバイスの登録の名前を変える */
   renameDevice = (id: string, name: string) => this.req<{ ok: boolean }>('PUT', `/devices/${id}/name`, { name });
   removeDevice = (id: string) => this.req<{ ok: boolean }>('DELETE', `/devices/${id}`);
 
   status = (userId: string) => this.req<UserStatus>('GET', `/users/${userId}/status`);
-  /** 利用の履歴。`from`（論理日）から `days` 日ぶん。`hourly` なら、`from` の 1 日を 1 時間ごと（24 個） */
   /** サイト（`domain:…`）で見ていたページ（題名ごとの秒数）。`hour` を渡すと、その時間帯だけ */
   pages = (userId: string, key: string, date: string, hour: number | null) =>
     this.req<PageUsage[]>(
       'GET',
       `/users/${userId}/pages?key=${encodeURIComponent(key)}&date=${date}${hour === null ? '' : `&hour=${hour}`}`,
     );
+  /** 利用の履歴。`from`（論理日）から `days` 日ぶん。`hourly` なら、`from` の 1 日を 1 時間ごと（24 個） */
   usage = (userId: string, from: string, days = 7, hourly = false) =>
     this.req<UsageHistory>('GET', `/users/${userId}/usage?from=${from}&days=${days}${hourly ? '&hourly=true' : ''}`);
   createRule = (userId: string, rule: RuleInput) => this.req<Rule>('POST', `/users/${userId}/rules`, rule);

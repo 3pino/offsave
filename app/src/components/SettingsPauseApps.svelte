@@ -13,7 +13,7 @@
   import ServerState from './ServerState.svelte';
   import TargetPicker from './TargetPicker.svelte';
 
-  // 監視を一時停止するアプリ（決済アプリなど）。一覧は全員で同じで、誰でも足し・外しできる（変えると全員に通知される）
+  // 監視を一時停止するアプリ（決済アプリなど）
   let { onback }: { onback: () => void } = $props();
 
   const saved = $derived(session.saved!);

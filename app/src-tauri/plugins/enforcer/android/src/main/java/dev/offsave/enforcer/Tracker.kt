@@ -65,7 +65,7 @@ class Tracker(private val store: StateStore) {
   /** 友達に見せる「いま」。ブラウザでサイトを見ていれば、サイト。 */
   val foregroundKey: String? get() = openDomain?.key ?: open?.key
 
-  /** 直前の判定で新しく始まった猺予のキー → 制限に当たったもの（アプリかサイトのキー）。 */
+  /** 直前の判定で新しく始まった猶予のキー → 制限に当たったもの（アプリかサイトのキー）。 */
   @Volatile var graceSubjects: Map<String, String> = emptyMap()
     private set
 
@@ -114,25 +114,20 @@ class Tracker(private val store: StateStore) {
     store.save(o.toString())
   }
 
-  // ---- 方針 ----
-
   /** [ack]: この方針が、送った利用区間への返事（届いたものを消す）。ルールの変更で届いた方針は false。 */
   @Synchronized
   fun applyPolicy(json: String, ack: Boolean = true) {
     val p = Wire.policy(JSONObject(json))
     policyJson = json
     policy = p
-    // 古い猶予の記録は捨てる（キーの先頭の日付が 3 日より前）
+    // 始まりが 3 日より前の猶予の記録は捨てる
     val horizon = p.serverTime - 3 * DAY_MS
     graces.entries.removeAll { it.value < horizon }
-    // サーバーに届いたものは消す
     if (ack) ackUpload()
     val dayStart = logicalDay(p.serverTime, p.clock).start - DAY_MS
     segments.removeAll { it.end < dayStart }
     persist()
   }
-
-  // ---- 前面のアプリ ----
 
   /** 前面が変わった。`key` は `android:<package>`、画面オフなどは null。 */
   @Synchronized
@@ -172,7 +167,6 @@ class Tracker(private val store: StateStore) {
   private fun closePage(now: Long) {
     val p = openPage ?: return
     openPage = null
-    // 読み込み中の古い題名など、ごく短いものは捨てる
     if (now - p.start < MIN_PAGE_MS) return
     pendingPages.add(PageSegment(p.key, p.title, p.start, now))
     // 送れないまま溜まったときは、古いものから捨てる
@@ -219,8 +213,6 @@ class Tracker(private val store: StateStore) {
     }
   }
 
-  // ---- アップロード ----
-
   /** 送る区間。送ったら、返事が来るまで消さない。 */
   @Synchronized
   fun beginUploadSegments(): List<Segment> {
@@ -260,8 +252,6 @@ class Tracker(private val store: StateStore) {
     inflightUnlocks = 0
   }
 
-  // ---- 一時解除 ----
-
   @Synchronized
   fun unlockUntil(now: Long): Long {
     val server = policy?.unlockUntil ?: 0
@@ -279,8 +269,6 @@ class Tracker(private val store: StateStore) {
     persist()
     return until
   }
-
-  // ---- 判定 ----
 
   /** 今の状態を判定する。新しい猶予は記録する。 */
   @Synchronized
@@ -333,7 +321,7 @@ class Tracker(private val store: StateStore) {
     return keys
   }
 
-  /** Block > Grace（終わりが早い方）> Allow。新しい猺予と次の確認の時刻はまとめる。 */
+  /** Block > Grace（終わりが早い方）> Allow。新しい猶予と次の確認の時刻はまとめる。 */
   private fun combine(ds: List<Decision>): Decision {
     if (ds.isEmpty()) return Decision(Verdict.Allow, emptyList(), null)
     val block = ds.firstNotNullOfOrNull { it.verdict as? Verdict.Block }

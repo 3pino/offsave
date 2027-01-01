@@ -1,10 +1,4 @@
-//! offsave の共通部分。サーバー・デスクトップのエージェントが使う。
-//!
-//! - `model`: ルールなどのデータ型
-//! - `time`: 日付の境界・ローカル時刻
-//! - `intervals`: 区間の和集合（複数デバイスの同時利用を重複なく数える）
-//! - `engine`: 制限の判定（猶予・一時解除を含む）。Android の Kotlin 版と同じ試験データ（tests/vectors）で一致を保つ
-//! - `protocol`: デバイスとサーバーの WebSocket のメッセージ
+//! offsave の共通部分。サーバーが使う（Android の Kotlin 版は、型と判定を移植したもの）。
 
 pub mod engine;
 pub mod intervals;

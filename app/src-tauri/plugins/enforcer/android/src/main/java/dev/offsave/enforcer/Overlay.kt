@@ -25,7 +25,8 @@ import android.widget.TextView
 /**
  * 制限の表示。Accessibility Service のオーバーレイ窓（追加の権限が要らない）に出す。
  *
- * - 猶予: 画面の上に小さな帯（あと何秒か）。操作は邪魔しない。
+ * - 制限に達したとき: 全画面。ボタンを押すまで、猶予は始まらない。
+ * - 猶予: 画面には何も出さない（残り時間は通知で示す）。
  * - ブロック: 全画面。「ホームに戻る」と、一時解除の手順（理由の入力 → 確認 → 10 秒待ってから決定）。
  * main スレッドで使う。
  */
@@ -39,7 +40,6 @@ class Overlay(private val service: AccessibilityService, private val agent: Agen
 
   private var lastChangeAt = 0L
 
-  /** 出し入れしてから、まだ間もないか。 */
   fun changedRecently(): Boolean = SystemClock.elapsedRealtime() - lastChangeAt < 700
 
   fun apply(verdict: Verdict, ruleName: String?) {
@@ -65,9 +65,6 @@ class Overlay(private val service: AccessibilityService, private val agent: Agen
     hideBlock()
   }
 
-  // ---- 制限に達したときの全画面（何秒開いていても、猶予は減らない） ----
-
-  /** `title` と `body` を出す。ボタンを押すと `onAccept`（猶予を始める）を呼ぶ。 */
   fun showNotice(title: String, body: String, onAccept: () -> Unit) {
     hideBlock()
     notice?.let {
@@ -94,8 +91,6 @@ class Overlay(private val service: AccessibilityService, private val agent: Agen
     }
     notice = null
   }
-
-  // ---- ブロックの全画面 ----
 
   /** `rule` は、理由の文（「「ゲーム」の 1 日の上限に達しました。」など）。 */
   private fun showBlock(rule: String) {
@@ -262,8 +257,6 @@ private class BlockView(
     return super.dispatchKeyEvent(event)
   }
 
-  // ---- 部品 ----
-
   private fun title(text: String) = TextView(context).apply {
     this.text = text
     setTextColor(Color.WHITE)
@@ -304,8 +297,6 @@ private class BlockView(
     content.removeAllViews()
     views.forEach { content.addView(it) }
   }
-
-  // ---- 段階 ----
 
   private fun showIntro() {
     reset(

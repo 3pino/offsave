@@ -27,7 +27,7 @@ object ServiceList {
     return p == pkg && full == cls
   }
 
-  /** 自分を除いた値。残りが無ければ null（空文字ではなく、設定ごと消す）。 */
+  /** 自分を除いた値。残りが無ければ null。 */
   fun without(value: String?, pkg: String, cls: String): String? =
     value.orEmpty().split(':').filter { it.isNotBlank() && !isSame(it, pkg, cls) }
       .joinToString(":").ifEmpty { null }
@@ -104,10 +104,10 @@ object PausePlan {
  * 友達が決めたアプリが前面に来たら、offsave の Accessibility（と、有効な [AlsoPaused] のもの）を自分で外し、
  * そのアプリから離れたら戻す。
  * 外している間は、使用状況（UsageStats）で前面のアプリを見て、利用時間は数え続ける（制限の表示だけができない）。
- * 外す・戻すは友達に通知する。戻らないままにならないよう、画面オフ・時間切れ・再起動でも戻す。
+ * 戻らないままにならないよう、画面オフ・時間切れ・再起動でも戻す。
  * 外す前に常駐サービスを前景にする（[PauseBegin]）。プロセスが終わったときは、アラームで戻す（[PauseAlarm]）。
  *
- * 設定の書き込み（WRITE_SECURE_SETTINGS、adb で 1 回付ける）と、使用状況へのアクセスの、両方が要る。
+ * 設定の書き込み（WRITE_SECURE_SETTINGS、Shizuku か adb で 1 回付ける）と、使用状況へのアクセスの、両方が要る。
  */
 class Pause(private val agent: Agent) {
   companion object {
@@ -234,7 +234,6 @@ class Pause(private val agent: Agent) {
     startLoop(pkg, agent.prefs.pauseStartedAt)
   }
 
-  /** 画面が消えた。 */
   fun onScreenOff() = restoreNow("screen off")
 
   /**

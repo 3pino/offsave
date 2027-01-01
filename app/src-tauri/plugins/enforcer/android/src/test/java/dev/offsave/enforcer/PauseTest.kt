@@ -51,8 +51,6 @@ class PauseTest {
     assertEquals(setOf("a/b.C", "d/e.F"), off!!.split(':').toSet())
   }
 
-  // ---- 一時停止を終える判定 ----
-
   private val pay = setOf("jp.ne.paypay.android.app")
   private val ignored = setOf("com.android.systemui")
 
@@ -94,8 +92,6 @@ class PauseTest {
       PausePlan.next("jp.co.rakuten.pay", "jp.ne.paypay.android.app", both, ignored, true, 1_000, 0, true),
     )
   }
-
-  // ---- 使用状況の出来事から、いまの前面を分かる ----
 
   private val app = "jp.ne.paypay.android.app"
   private val home = "com.android.launcher3"

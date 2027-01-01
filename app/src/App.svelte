@@ -31,8 +31,7 @@
   import { updater } from './lib/updater.svelte';
   import { usagePrefs } from './lib/usagePrefs.svelte';
 
-  // Brought back after an update: the tab and the settings sub-page. Quitting for an update fires no `pagehide`, so a
-  // pending preference is written before it.
+  // Quitting for an update fires no `pagehide`, so a pending preference is written before it.
   updateRestart.tabs(ui);
   const settingsSub = () => ui.settingsSub;
   // The same getter in the background: it only reads, and nothing changes the sub-page while the app is away.
@@ -147,9 +146,6 @@
     };
   });
 
-  // Viewport height, zoom guard, context menu, external links, developer tools (Ctrl+Shift+I, F12),
-  // back (Alt+Left and Android's back: closes open dialogs and sub screens one at a time, then goes home), and back
-  // cancelling a confirmation
   startAppShell({
     nav: ui,
     depthKey: 'offsaveDepth',

@@ -1,4 +1,4 @@
-//! サーバーとクライアントの間の型。REST の応答と、デバイスの WebSocket（`/api/ws/device`）のメッセージ。
+//! サーバーとクライアントの間の型。REST の応答と、デバイスとのメッセージ（pinohub を経由する。前の版のアプリは WebSocket の `/api/ws/device`）。
 //! JSON は snake_case。
 
 use serde::{Deserialize, Serialize};
@@ -196,7 +196,7 @@ pub enum EventKind {
     UnsupportedBrowser,
     /// デバイスの時計がサーバーと大きくずれている。
     ClockSkew,
-    /// 決済アプリなどのために、監視を一時停止した（または再開した）。
+    /// 監視の一時停止に関すること。今のアプリは、一時停止・再開は送らず、監視を戻せなかったときのみ送る。
     ProtectionPaused,
 }
 

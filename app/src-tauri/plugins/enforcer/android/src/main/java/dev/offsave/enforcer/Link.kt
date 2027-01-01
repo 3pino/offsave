@@ -129,7 +129,6 @@ class Link(private val agent: Agent) {
     }
   }
 
-  /** すぐにハートビートを送る（監視が外れたとき・サーバーが変わったときなど）。 */
   fun heartbeatNow() = post { if (running) step() }
 
   /** 一時解除をすぐ通知する。送れなければ、次のハートビートで送る。 */
@@ -155,8 +154,6 @@ class Link(private val agent: Agent) {
       if (!sent && pendingReports.size < MAX_PENDING_REPORTS) pendingReports.add(msg)
     }
   }
-
-  // ---- 送信 ----
 
   private fun step() {
     val token = agent.prefs.token
@@ -256,7 +253,7 @@ class Link(private val agent: Agent) {
       // 送れないときは、アイコンを作らない
       if (!sent) return
     }
-    // アイコンも、初めて送るアプリだけ（友達の画面で、アプリ名の横に出す）
+    // アイコンも、初めて送るアプリだけ
     val icons = fresh.mapNotNull { key ->
       Icons.pngBase64(agent.context, key.removePrefix("android:"))?.let { JSONObject().put("key", key).put("png", it) }
     }
@@ -276,8 +273,6 @@ class Link(private val agent: Agent) {
   /** このアドレスのサーバーが、このデバイスの登録を受け付けている。 */
   private fun accepts(address: String): Boolean =
     !agent.prefs.rejected && OffsavePush.sameAddress(agent.prefs.serverUrl, address)
-
-  // ---- 受信 ----
 
   /** pinohub の push で届いた、`up` への返事とルールの変更（`policy`・`error`）。 */
   fun onPinohub(data: JSONObject) = post {

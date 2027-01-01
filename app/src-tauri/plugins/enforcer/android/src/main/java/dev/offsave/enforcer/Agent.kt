@@ -59,10 +59,8 @@ class Agent private constructor(context: Context) {
   private var overlay: Overlay? = null
   private var imePackages: Set<String>? = null
 
-  /** 制限の表示を出している。 */
   val blocking: Boolean get() = overlay?.visible == true
 
-  // ---- 時計 ----
   // サーバーの時刻を基準にし、デバイスを再起動しない限り経過時間（elapsedRealtime）で進める。
   // デバイスの時計を動かして日付をごまかすのを防ぎ、オフラインでも横ばいになる。
   @Volatile private var anchorServer = 0L
@@ -86,8 +84,6 @@ class Agent private constructor(context: Context) {
       paused = pause.pausedFlag,
     )
   }
-
-  // ---- 開始・終了 ----
 
   private var started = false
 
@@ -141,8 +137,6 @@ class Agent private constructor(context: Context) {
     }
   }
 
-  // ---- 常駐サービス ----
-
   /** 常駐サービスが要る理由（要らなければ null）。 */
   fun keepReason(): KeepReason? = KeepAlive.reason(
     configured = prefs.configured,
@@ -165,8 +159,6 @@ class Agent private constructor(context: Context) {
   fun syncKeepAlive() {
     main.post { AgentService.sync(context) }
   }
-
-  // ---- Accessibility Service とのつなぎ ----
 
   fun attachGuard(service: GuardService) {
     guard = service
@@ -210,8 +202,6 @@ class Agent private constructor(context: Context) {
     syncKeepAlive()
   }
 
-  // ---- 前面のアプリ ----
-
   fun imes(): Set<String> =
     imePackages ?: run {
       val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
@@ -240,8 +230,6 @@ class Agent private constructor(context: Context) {
     reevaluate()
   }
 
-  // ---- アプリ情報の画面 ----
-
   /** アプリ内の「Android の設定」を開くよう、画面から読まれる。 */
   @Volatile var settingsRequested = false
   private var lastRedirectAt = 0L
@@ -268,8 +256,6 @@ class Agent private constructor(context: Context) {
     tracker.onDomain(host, now(), title)
     reevaluate()
   }
-
-  // ---- 対応していないブラウザ ----
 
   private val browserPackages: Set<String> by lazy {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("http://example.com")).addCategory(Intent.CATEGORY_BROWSABLE)
@@ -314,8 +300,6 @@ class Agent private constructor(context: Context) {
     val pkg = guard?.rootInActiveWindow?.packageName?.toString()
     if (pkg != null && countsAsForeground(pkg)) onForeground(pkg)
   }
-
-  // ---- 判定と表示 ----
 
   private val wake = Runnable { doEvaluate() }
 
@@ -403,8 +387,6 @@ class Agent private constructor(context: Context) {
   } catch (_: Exception) {
     pkg
   }
-
-  // ---- 本人の操作 ----
 
   /** 本人が一時解除した。`reason` は友達への通知の本文になる。 */
   fun unlock(reason: String) {

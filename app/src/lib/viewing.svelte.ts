@@ -7,11 +7,9 @@ import { session } from './session.svelte';
 class Viewing {
   private who = $state.raw<{ id: string; name: string } | null>(null);
 
-  /** 見ている人の id */
   get id(): string {
     return this.who?.id ?? session.saved?.userId ?? '';
   }
-  /** 自分を見ているか */
   get mine(): boolean {
     return this.who === null || this.who.id === session.saved?.userId;
   }

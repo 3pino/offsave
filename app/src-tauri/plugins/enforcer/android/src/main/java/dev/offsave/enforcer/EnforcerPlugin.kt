@@ -102,7 +102,6 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     invoke.resolve(statusObject())
   }
 
-  /** Returns the app's persistent `filesDir` path for unified 3pino-works storage. */
   @Command
   fun filesDir(invoke: Invoke) {
     invoke.resolve(JSObject().put("path", activity.filesDir.absolutePath))
@@ -150,7 +149,6 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     return o
   }
 
-  /** 白黒表示の設定と状態。 */
   @Command
   fun grayscale(invoke: Invoke) {
     invoke.resolve(grayscaleObject())
@@ -166,7 +164,6 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     }
   }
 
-  /** カラーで表示するアプリの切り替え。 */
   @Command
   fun setGrayscaleApp(invoke: Invoke) {
     val args = invoke.parseArgs(GrayscaleAppArgs::class.java)
@@ -214,7 +211,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     invoke.resolve(JSObject().put("requested", requested))
   }
 
-  /** アプリのアイコン（小さな PNG を base64 にしたもの）。取れなければ png は空。選択の一覧の行を見せるときに、必要な分だけ呼ぶ。 */
+  /** アプリのアイコン（小さな PNG を base64 にしたもの）。取れなければ png は空。 */
   @Command
   fun appIcon(invoke: Invoke) {
     val args = invoke.parseArgs(AppIconArgs::class.java)
@@ -224,7 +221,7 @@ class EnforcerPlugin(private val activity: Activity) : Plugin(activity) {
     }
   }
 
-  /** このデバイスの起動できるアプリ（ルールの対象を選ぶのに使う）。 */
+  /** このデバイスの起動できるアプリ。 */
   @Command
   fun installedApps(invoke: Invoke) {
     worker.execute {

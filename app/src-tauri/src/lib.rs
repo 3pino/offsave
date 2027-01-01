@@ -118,9 +118,8 @@ pub fn run() {
         ])
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_diag::init(build_diag_config()))
-        // The theme shared by the apps (on a phone, pinohub has the files)
         .plugin(tauri_plugin_theme::init(storage::APP_ID))
-        // Desktop updater (updater and process plugins). No-op on Android.
+        // No-op on Android
         .with_updater();
     let builder = with_shared_plugins(builder);
 
@@ -134,8 +133,7 @@ pub fn run() {
         None => builder,
     };
 
-    // Saves and quits for an update and restores the windows and screen at the next start (Android saves and goes on
-    // until the install replaces the app). After the single-instance and window-state plugins.
+    // After the single-instance and window-state plugins
     let builder = builder.plugin(tauri_plugin_update_restart::init(storage::APP_ID));
 
     #[cfg(desktop)]

@@ -5,21 +5,19 @@
   import type { PageUsage } from '../lib/types';
   import { SHORT_SECONDS } from '../lib/usage';
 
-  // サイトの詳細で、見ていたページ（ページの題名ごとの時間）。選んだ日・時間に絞る。
-  // 記録するのは題名だけで、URL のパス・クエリは記録しない
+  // サイトの詳細で、見ていたページ（ページの題名ごとの時間）。選んだ日・時間に絞る
   let { userId, siteKey, date, hour }: { userId: string; siteKey: string; date: string; hour: number | null } = $props();
 
   const api = $derived(session.api!);
 
   let pages = $state.raw<PageUsage[] | null>(null);
-  // 3 分以下のページは「続きを表示」に入れる（ホームの一覧と同じ）
   let showAll = $state(false);
   const rest = $derived((pages ?? []).filter((p) => p.seconds <= SHORT_SECONDS));
   const shown = $derived(showAll ? (pages ?? []) : (pages ?? []).filter((p) => p.seconds > SHORT_SECONDS));
 
   // 選び直したら前の表示は捨てる。開いている間は 15 秒ごとに取り直す
   // 詳細画面の状態は 3 秒ごとに更新され、そのたびに渡される値の元が変わる。値そのものが変わったときだけ取り直すように、
-  // $derived を挨む（こうしないと、一覧が「読み込み中」に戻って、スクロールが一番上に戻る）
+  // $derived を挟む（こうしないと、一覧が「読み込み中」に戻って、スクロールが一番上に戻る）
   const dateNow = $derived(date);
   const hourNow = $derived(hour);
   const userNow = $derived(userId);

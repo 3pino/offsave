@@ -225,7 +225,6 @@
     </Section>
   {/if}
 
-  <!-- バージョンは一番下。新しい版や、うまくいかなかったときだけ、その状態と操作を出す（「最新です」はトーストで表示する） -->
   <Section title="アプリについて">
     <UpdateSettings {updater} appName="Offsave" notify={(text) => ui.toast(text)} />
     <DiagnosticsRow onclick={() => (ui.settingsSub = 'diag')} />

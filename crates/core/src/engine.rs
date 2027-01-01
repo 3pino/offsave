@@ -21,7 +21,6 @@ use crate::intervals::{Segment, union_len};
 use crate::model::{Limit, Override, Rule};
 use crate::time::{Clock, DAY_MS, MIN_MS, format_date, local, logical_day};
 
-/// 猶予の長さ。
 pub const GRACE_MS: Ms = 60_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,7 +66,7 @@ pub struct Input {
     pub current_key: Option<String>,
 }
 
-/// ルール 1 つの、今日の利用秒数（ミリ秒）。
+/// ルールの対象の利用時間。同時に使った分は、1 回だけ数える。
 pub fn used_ms(rule: &Rule, segments: &[Segment], day_start: Ms, day_end: Ms) -> Ms {
     union_len(
         segments

@@ -24,7 +24,6 @@
     appsOnly?: boolean;
     title?: string;
     candidates: { key: string; label: string }[];
-    /** すでに選ばれているか */
     picked: (key: string) => boolean;
     /** 他のルールにすでに入っていて選べないなら、そのルールの名前（1 つのアプリ・サイトは 1 つのルールにしか入れられない） */
     blocked?: (key: string) => string | null;

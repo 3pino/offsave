@@ -40,7 +40,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      # Node・Rust・依存ライブラリ・npm ci・tauri-action（latest.json は publish でまとめて作る）（3pino/works の tauri-build）
+      # latest.json は publish でまとめて作る
       - uses: 3pino/works/.github/actions/tauri-build@v0.29.7
         with:
           job: desktop-release
@@ -57,7 +57,6 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
-      # Node・Java・Rust・NDK・署名の鍵・APK のビルドと名前・署名の確認・リリースへの追加（3pino/works の tauri-build）
       - uses: 3pino/works/.github/actions/tauri-build@v0.29.7
         with:
           job: android-release

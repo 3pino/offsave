@@ -7,7 +7,6 @@ import dev.threepino.pinohub.Push
 /**
  * pinohub が渡すサーバーからのメッセージ（友達のイベントと、`up` への返事の方針）を受け取る。マニフェストの `dev.threepino.pinohub.handler` が、
  * この名前。アプリが動いていなくても、受信のためにプロセスが起こされて呼ばれる。通知はこのアプリが出す。
- * 同じイベントが再び届いた場合は、[Notices.friendEvent] が出さない。
  */
 class OffsavePushHandler : PinohubHandler {
   override fun onPush(context: Context, push: Push) {
@@ -21,7 +20,6 @@ class OffsavePushHandler : PinohubHandler {
       return
     }
     val event = OffsavePush.event(push.data) ?: return
-    // 別のアカウントのものは出さない
     if (OffsavePush.isOwn(event, prefs.userId)) return
     Notices.friendEvent(context, event)
   }

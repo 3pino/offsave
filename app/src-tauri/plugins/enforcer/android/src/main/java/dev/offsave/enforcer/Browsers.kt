@@ -43,7 +43,6 @@ object Browsers {
   /** URL バーの view ID の候補（`findAccessibilityNodeInfosByViewId` に渡す形）。 */
   fun urlBarIds(pkg: String): List<String> = URL_BAR_IDS[pkg].orEmpty().map { "$pkg:id/$it" }
 
-  /** Compose のツールバー（あれば）。 */
   fun composeBar(pkg: String): ComposeBar? =
     if (URL_BAR_IDS[pkg] === GECKO_BARS) ComposeBar("$pkg:id/${GECKO_COMPOSE.first}", GECKO_COMPOSE.second) else null
 
@@ -53,7 +52,6 @@ object Browsers {
     return hostOf(lead)
   }
 
-  /** URL バーのノードの文字からホスト名を取る（`text` を優先し、空なら説明文）。 */
   fun hostOfBar(text: String?, desc: String?): String? =
     if (!text.isNullOrBlank()) hostOf(text) else desc?.let { hostOfDescription(it) }
 
@@ -68,7 +66,6 @@ object Browsers {
     if (s.isEmpty() || s.any { it.isWhitespace() }) return null
     s = s.substringAfter("://", s)
     if (s.startsWith("chrome:") || s.startsWith("about:") || s.startsWith("file:")) return null
-    // パス・クエリ・フラグメントを捨てる
     s = s.substringBefore('/').substringBefore('?').substringBefore('#')
     // ユーザー情報とポート
     s = s.substringAfterLast('@').substringBefore(':')

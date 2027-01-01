@@ -18,7 +18,6 @@ export function registeredName(name: string): string {
 export type NameDeps = {
   /** このデバイスの tailnet の名前（Pinohub が渡すもの） */
   told: string;
-  /** 登録してある名前 */
   registered: string;
   rename: (name: string) => Promise<unknown>;
   save: (name: string) => Promise<void>;
