@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyMatches, keysOverlap, ruleDisplayName } from './limits';
-import { buildRows, homePick, isLimited, ruleOfKey, sumSeconds, weekStartOf } from './usage';
+import { bucketRuleSeconds, buildRows, homePick, isLimited, ruleOfKey, sumSeconds, weekStartOf } from './usage';
 import type { Rule } from './types';
 
 const rule = (id: string, name: string, targets: [string, string][]): Rule => ({
@@ -39,6 +39,28 @@ describe('週', () => {
     expect(weekStartOf('2026-11-23', 0)).toBe('2026-11-23'); // 始まりの日そのもの
     expect(weekStartOf('2026-11-22', 0)).toBe('2026-11-16'); // 日曜は、月始まりでは前の週の最後
     expect(weekStartOf('2026-12-01', 2)).toBe('2026-11-25'); // 月をまたぐ
+  });
+});
+
+describe('区切りのルールの秒数', () => {
+  const status = { date: '2026-11-25', rules: [{ rule: rule('r1', '', [['ゲーム', 'android:game']]), used_seconds: 5400 }] };
+  const bucket = (date: string, seconds: number) => ({ date, rules: [{ rule_id: 'r1', seconds }] });
+
+  it('今日の 1 日分は、状態の値', () => {
+    expect(bucketRuleSeconds(bucket('2026-11-25', 5390), false, status)).toEqual({ r1: 5400 });
+    // 履歴がまだ来ていないとき
+    expect(bucketRuleSeconds({ date: '2026-11-25' }, false, status)).toEqual({ r1: 5400 });
+  });
+
+  it('1 時間の区切りは、今日でも、その時間の値', () => {
+    expect(bucketRuleSeconds(bucket('2026-11-25', 600), true, status)).toEqual({ r1: 600 });
+    // 使っていない時間には、ルールの項目が無い
+    expect(bucketRuleSeconds({ date: '2026-11-25', rules: [] }, true, status)).toEqual({});
+  });
+
+  it('前の日は、区切りの値', () => {
+    expect(bucketRuleSeconds(bucket('2026-11-24', 1200), false, status)).toEqual({ r1: 1200 });
+    expect(bucketRuleSeconds(bucket('2026-11-24', 300), true, status)).toEqual({ r1: 300 });
   });
 });
 
